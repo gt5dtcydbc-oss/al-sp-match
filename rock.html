@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moss Rock</title>
+<style>
+:root{--bg1:#e9efe9;--bg2:#b9cbbd;--ink:#22332b;--mut:#5d7166;--card:rgba(247,251,247,.9);--acc:#3b7a4f;--onacc:#fff;--bd:rgba(34,51,43,.18);--bad:#a8402c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#18231e;--bg2:#2b3d33;--ink:#e3eee5;--mut:#9ab1a2;--card:rgba(28,41,34,.92);--acc:#86c79a;--onacc:#10201a;--bd:rgba(227,238,229,.2);--bad:#e2806a}}
+:root[data-theme="dark"]{--bg1:#18231e;--bg2:#2b3d33;--ink:#e3eee5;--mut:#9ab1a2;--card:rgba(28,41,34,.92);--acc:#86c79a;--onacc:#10201a;--bd:rgba(227,238,229,.2);--bad:#e2806a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 35%,var(--bg1),var(--bg2));color:var(--ink);font:16px/1.4 "Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif;overflow:hidden}
+#app{position:relative;height:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;backdrop-filter:blur(8px)}
+#top{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+#info{flex:1;padding:10px 12px;pointer-events:auto;min-width:0}
+#nm{font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#day{color:var(--mut);font-size:14px}
+#bar{height:6px;border-radius:3px;background:var(--bd);margin:6px 0;overflow:hidden}
+#bar i{display:block;height:100%;background:var(--acc);width:0}
+#stat{font-size:14px}#stat.bad{color:var(--bad);font-weight:600}
+#side{display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:var(--onacc);border-color:transparent;font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+#bot{position:absolute;left:8px;right:8px;bottom:8px;display:flex;flex-direction:column;gap:8px;align-items:center}
+#tools{display:flex;gap:4px;padding:5px;overflow-x:auto;max-width:100%}
+#tools button{border:0;padding:6px 9px;font-size:20px;line-height:1.1;background:none;border-radius:10px;flex:none}
+#tools button small{display:block;font-size:11px;color:var(--mut)}
+#tools button.on{background:var(--acc)}#tools button.on small{color:var(--onacc)}
+#act{display:flex;gap:8px}#act button{padding:12px 20px;font-size:17px}
+#modal{position:absolute;left:0;right:0;bottom:0;max-height:68%;overflow:auto;padding:16px;border-radius:18px 18px 0 0;border-bottom:0}
+#modal[hidden]{display:none}
+#modal h2{margin:0 0 4px;font-size:22px}#modal p{margin:4px 0 10px;color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}
+.opt{text-align:left;padding:8px 10px}.opt.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.opt b{display:block}.opt span{color:var(--mut);font-size:13px}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--bd);border-radius:10px;padding:8px}
+textarea{height:140px;font:12px/1.3 ui-monospace,monospace}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.item{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}.item div{flex:1}
+.dot{width:26px;height:26px;border-radius:50%;flex:none}
+#toast{position:absolute;top:96px;left:50%;transform:translateX(-50%);padding:8px 14px;pointer-events:none;opacity:0;transition:opacity .25s}
+#x{float:right;padding:2px 9px}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style></head>
+<body><div id="app">
+<canvas id="c"></canvas>
+<div id="top"><div id="info" class="card"><div id="nm"></div><div id="day"></div><div id="bar"><i></i></div><div id="stat"></div></div>
+<div id="side"><button data-a="shelf" title="Shelf">🪨 Shelf</button><button data-a="data" title="Export or import">💾 Data</button></div></div>
+<div id="bot"><div id="tools" class="card"></div><div id="act"></div></div>
+<div id="toast" class="card"></div>
+<div id="modal" class="card" hidden></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KEY="mossrock.v1",DAY=864e5,GROW=30,MAXP=1200;
+const ROCKS=[{id:"pebble",n:"River pebble",d:"Round and calm",sc:[1,.85,1],f:2.2,a:.25,col:0x8a8f94},
+{id:"scholar",n:"Scholar’s rock",d:"Tall and craggy",sc:[.8,1.35,.8],f:3.2,a:.4,col:0x6f7a76},
+{id:"slab",n:"Flat slab",d:"Wide, lots of room",sc:[1.35,.6,1.05],f:2.6,a:.28,col:0x9a8f84},
+{id:"lump",n:"Lava lump",d:"Rough and pitted",sc:[1.1,.95,1],f:4,a:.45,col:0x5f6770}];
+const PL={moss:["🟢","Moss"],grass:["🌾","Grass"],pink:["🌸","Pink"],yellow:["🌼","Yellow"],mush:["🍄","Mushroom"]};
+const NAMES=["Pebbles","Mossimo","Granite","Pip","Jade","Boulder","Stoney","Basalt"];
+let S=load(),V=null,tool="hand",pivot,tray,rockMesh,sel={r:"pebble",p:"moss"},drops=[],rockN=100,rockMinY=-1,crit=[];
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===1&&Array.isArray(j.shelf))return j}catch(e){}return{v:1,active:null,shelf:[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ld=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY};
+const prog=r=>Math.min(1,Math.max(0,((r.end||Date.now())-r.start)/(GROW*DAY)));
+const since=r=>Math.max(0,ld(Date.now())-ld(r.last)),miss=r=>Math.max(0,since(r)-1);
+const dead=r=>r&&r.status==="dead";
+// ---------- three ----------
+const cv=$("c"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,60);let zoom=1;
+sc.add(new THREE.HemisphereLight(0xffffff,0x6b5a4a,.95));const dl=new THREE.DirectionalLight(0xfff2dd,1.1);dl.position.set(3,5,4);sc.add(dl);
+function rs(){const w=$("app").clientWidth,h=$("app").clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.set(0,.5,Math.max(6,5.2/cam.aspect)*zoom);cam.lookAt(0,0,0)}
+new ResizeObserver(rs).observe($("app"));
+const M=c=>new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:.9}),DEAD=M(0x6b5a45);
+const mt={g:[0x2f5d2e,0x3f7a35,0x4f8a3c,0x6aa845,0x8dba4f,0xa7b84e,0x7a8f3a].map(M),st:M(0x4a8a3a),pink:M(0xf06fa0),yellow:M(0xf5c82e),ctr:M(0xfff1a8),cap:M(0xd23b30),stem:M(0xf1e8d4),blade:M(0x7fb04a)};
+const VM=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.9}),SPH=new THREE.SphereGeometry(1,7,5),CON=new THREE.ConeGeometry(1,1,4),CYL=new THREE.CylinderGeometry(1,1,1,6),UP=new THREE.Vector3(0,1,0);
+function mkPlant(p,d){const g=new THREE.Group(),q=mul(p.r),k=p.k,os=[];
+ const A=(geo,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(geo,d?DEAD:m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);os.push([o,d?DEAD:m]);return o};
+ if(k==="moss"){const tone=q();for(let i=0;i<11;i++){const a=q()*6.28,r=Math.sqrt(q())*.12,s=.03+q()*.05,gi=Math.min(mt.g.length-1,Math.floor((tone*.5+q()*.6)*mt.g.length));A(SPH,mt.g[gi],Math.cos(a)*r,s*.3+Math.max(0,1-r*5)*.02*q(),Math.sin(a)*r,s*1.4,s*(.7+q()*.6),s*1.4)}}
+ else if(k==="grass")for(let i=0;i<7;i++){const h=.13+q()*.1,a=q()*6.28,r=q()*.05,o=A(CON,mt.blade,Math.cos(a)*r,h/2,Math.sin(a)*r,.012,h,.012);o.rotation.set((q()-.5)*.7,0,(q()-.5)*.7)}
+ else if(k==="mush"){A(CYL,mt.stem,0,.03,0,.02,.06,.02);A(SPH,mt.cap,0,.065,0,.06,.035,.06)}
+ else{A(CYL,mt.st,0,.08,0,.007,.17,.007);A(SPH,mt.ctr,0,.17,0,.02,.02,.02);for(let i=0;i<5;i++){const a=i*1.2566+q()*.2;A(SPH,mt[k],Math.cos(a)*.035,.17,Math.sin(a)*.035,.026,.012,.026)}
+  A(SPH,mt.g[1],.03,.05,0,.03,.01,.012)}
+ const geos=[];for(const [o,mm] of os){o.updateMatrix();const gg=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrix),n=gg.attributes.position.count,c=new THREE.Color(mm.color),ca=new Float32Array(n*3);for(let i=0;i<n;i++){ca[i*3]=c.r;ca[i*3+1]=c.g;ca[i*3+2]=c.b}gg.setAttribute("color",new THREE.BufferAttribute(ca,3));geos.push(gg)}
+ let tot=0;geos.forEach(x=>tot+=x.attributes.position.count);const P=new Float32Array(tot*3),N=new Float32Array(tot*3),C=new Float32Array(tot*3);let off=0;
+ for(const x of geos){P.set(x.attributes.position.array,off*3);N.set(x.attributes.normal.array,off*3);C.set(x.attributes.color.array,off*3);off+=x.attributes.position.count}
+ const G=new THREE.BufferGeometry();G.setAttribute("position",new THREE.BufferAttribute(P,3));G.setAttribute("normal",new THREE.BufferAttribute(N,3));G.setAttribute("color",new THREE.BufferAttribute(C,3));
+ g.add(new THREE.Mesh(G,VM));return g}
+const ps=p=>p.t!==undefined?p.s*(.35+.65*Math.max(0,Math.min(1,(prog(V)-p.t)/.15))):(.3+.7*prog(V))*p.s;
+function fit(g){const s=ps(g.userData.p);g.scale.set(s,s*(dead(V)?.6:1),s)}
+function addPlant(p){const g=mkPlant(p,dead(V));g.position.fromArray(p.p);g.quaternion.setFromUnitVectors(UP,new THREE.Vector3().fromArray(p.n));g.userData.p=p;pivot.add(g);fit(g)}
+function build(r){
+ crit.forEach(c=>c.o.parent&&c.o.parent.remove(c.o));crit=[];if(pivot)sc.remove(pivot);if(tray)sc.remove(tray);
+ const T=ROCKS.find(t=>t.id===r.type),rnd=mul(r.seed),ph=[0,0,0,0,0,0].map(()=>rnd()*6.28),g=new THREE.IcosahedronGeometry(1,5),CUT=[0,0,0,0,0].map(()=>({n:new THREE.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).normalize(),d:.8+rnd()*.12})),P=g.attributes.position,v=new THREE.Vector3();
+ for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).normalize();const f=T.f,n=Math.sin(v.x*f+ph[0])*Math.sin(v.y*f+ph[1])+.7*Math.sin(v.z*f*1.3+ph[2])*Math.sin(v.x*f*1.7+ph[3])+.3*Math.sin(v.y*f*2.9+ph[4])*Math.sin(v.z*f*2.3+ph[5]);
+  v.multiplyScalar(1+T.a*n*.5+.03*Math.sin(v.x*17+ph[1])*Math.sin(v.y*19+ph[2])*Math.sin(v.z*15+ph[3]));v.x*=T.sc[0];v.y*=T.sc[1];v.z*=T.sc[2];
+  for(const c of CUT){const lim=c.d*Math.hypot(c.n.x*T.sc[0],c.n.y*T.sc[1],c.n.z*T.sc[2]),dd=v.dot(c.n);if(dd>lim)v.addScaledVector(c.n,-(dd-lim)*.9)}
+  P.setXYZ(i,v.x,v.y,v.z)}
+ const col=new Float32Array(P.count*3),b=new THREE.Color(T.col),c3=new THREE.Color(),cen=new THREE.Vector3(),lich=[new THREE.Color(0x8c9a6a),new THREE.Color(0xc9a24a)];
+ for(let f=0;f<P.count;f+=3){cen.set(0,0,0);for(let j=0;j<3;j++)cen.add(v.fromBufferAttribute(P,f+j));cen.multiplyScalar(1/3);
+  c3.copy(b).multiplyScalar(.8+.25*Math.sin(cen.x*3+ph[0])*Math.sin(cen.z*3+ph[2])+.07*Math.sin(cen.y*14+ph[4])+(rnd()-.5)*.16);
+  const l=Math.sin(cen.x*5+ph[1])*Math.sin(cen.y*4+ph[3])*Math.sin(cen.z*5+ph[5]);if(l>.3)c3.lerp(lich[l>.6?1:0],.5);
+  if(cen.y<-.3*T.sc[1])c3.multiplyScalar(.78);
+  for(let j=0;j<3;j++){col[(f+j)*3]=c3.r;col[(f+j)*3+1]=c3.g;col[(f+j)*3+2]=c3.b}}
+ g.setAttribute("color",new THREE.BufferAttribute(col,3));
+ let A=0;{const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();for(let f=0;f<P.count;f+=3){a.fromBufferAttribute(P,f);b.fromBufferAttribute(P,f+1).sub(a);c.fromBufferAttribute(P,f+2).sub(a);A+=b.cross(c).length()/2}}rockN=Math.max(40,Math.min(520,Math.round(2*A/.06)));
+ g.computeVertexNormals();g.computeBoundingBox();
+ pivot=new THREE.Group();rockMesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95}));pivot.add(rockMesh);sc.add(pivot);
+ const rad=Math.max(T.sc[0],T.sc[2])*1.3+.2;tray=new THREE.Group();
+ const t1=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad*.85,.14,40),new THREE.MeshStandardMaterial({color:0xe9eef0,roughness:.4}));
+ const t2=new THREE.Mesh(new THREE.CylinderGeometry(rad*.92,rad*.92,.02,40),new THREE.MeshStandardMaterial({color:0x5b8fb0,transparent:true,opacity:.55}));t2.position.y=.06;tray.add(t1,t2);
+ rockMinY=g.boundingBox.min.y;tray.position.y=g.boundingBox.min.y-.1;sc.add(tray);
+ pivot.updateMatrixWorld(true);let ch=0;const vv=new THREE.Vector3();
+ r.plants.forEach(p=>{if(!p.v){vv.fromArray(p.p);if(vv.lengthSq()>1e-6){vv.normalize();ray.set(vv.clone().multiplyScalar(6),vv.clone().negate());const h=ray.intersectObject(rockMesh)[0];if(h){const pt=h.point.clone().addScaledVector(h.face.normal,-.01);p.p=pt.toArray().map(x=>+x.toFixed(3));p.n=h.face.normal.toArray().map(x=>+x.toFixed(3));ch=1}}p.v=2}addPlant(p)});if(ch&&!r.tmp)save();(r.auto||[]).forEach(addPlant);spread(r)}
+const ray=new THREE.Raycaster();
+function hit(e){const b=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-((e.clientY-b.top)/b.height)*2+1},cam);return ray}
+function place(h){if(V.plants.length>=MAXP)return toast("This rock is full");
+ const l=pivot.worldToLocal(h.point.clone()),n=h.face.normal.clone().normalize();l.addScaledVector(n,-.01);
+ const r=Math.random,p={v:2,k:tool,p:l.toArray().map(x=>+x.toFixed(3)),n:n.toArray().map(x=>+x.toFixed(3)),s:+(.8+r()*.4).toFixed(2),r:r()*1e9|0};V.plants.push(p);addPlant(p)}
+let lastP=null;
+function act(e){if(!editable())return;const rr=hit(e);
+ if(tool==="erase"){const h=rr.intersectObjects(pivot.children.filter(c=>c.userData.p),true)[0];if(!h)return;let o=h.object;while(!o.userData.p)o=o.parent;V.plants=V.plants.filter(p=>p!==o.userData.p);if(V.auto)V.auto=V.auto.filter(p=>p!==o.userData.p);pivot.remove(o);return}
+ const h=rr.intersectObject(rockMesh)[0];if(!h)return;const l=pivot.worldToLocal(h.point.clone());
+ if(lastP&&lastP.distanceTo(l)<(tool==="moss"?.1:.22))return;lastP=l;place(h)}
+let drag=null;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY};lastP=null;if(tool!=="hand")act(e)};
+cv.onpointermove=e=>{if(!drag)return;if(tool==="hand"){const dx=e.clientX-drag.x,dy=e.clientY-drag.y,q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),dx*.01).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),dy*.01));pivot.quaternion.premultiply(q)}else act(e);drag.x=e.clientX;drag.y=e.clientY};
+cv.onpointerup=cv.onpointercancel=()=>{if(drag&&V&&!V.tmp)save();drag=null};
+cv.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.min(1.5,Math.max(.55,zoom+e.deltaY*.001));rs()},{passive:false});
+let pinch=null;cv.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch)zoom=Math.min(1.5,Math.max(.55,zoom*pinch/d));pinch=d;rs()}},{passive:true});cv.addEventListener("touchend",()=>pinch=null);
+// ---- moss spreading ----
+function spread(r){if(!r||r.tmp||V!==r||!rockMesh||!pivot)return;
+ const par=r.plants.filter(p=>p.k==="moss").concat(r.auto||[]);if(!par.length)return;
+ r.auto=r.auto||[];r.na=r.na||0;const want=Math.floor(rockN*prog(r));if(r.na>=want)return;
+ pivot.updateMatrixWorld(true);const rnd=mul(r.seed+r.na*7919),nv=new THREE.Vector3(),t=new THREE.Vector3(),c=new THREE.Vector3(),o=new THREE.Vector3(),dr=new THREE.Vector3(),lim=Math.min(1500,(want-r.na)*3+40);let n=0,tries=0;
+ while(r.na<want&&tries++<lim){
+  const P0=par[rnd()*par.length|0];nv.fromArray(P0.n);t.set(rnd()-.5,rnd()-.5,rnd()-.5);t.addScaledVector(nv,-t.dot(nv));if(t.lengthSq()<1e-4)continue;t.normalize();
+  c.fromArray(P0.p).addScaledVector(t,.09+rnd()*.07).addScaledVector(nv,.5);
+  o.copy(c);pivot.localToWorld(o);dr.copy(nv).negate().transformDirection(pivot.matrixWorld);ray.set(o,dr);
+  const h=ray.intersectObject(rockMesh)[0];if(!h)continue;const l=pivot.worldToLocal(h.point.clone());if(l.y<rockMinY+.1)continue;
+  const fn=h.face.normal;l.addScaledVector(fn,-.01);
+  const p={v:2,t:(r.na+1)/rockN,k:"moss",p:l.toArray().map(x=>+x.toFixed(3)),n:fn.toArray().map(x=>+x.toFixed(3)),s:+(1+rnd()*.4).toFixed(2),r:rnd()*1e9|0};
+  r.auto.push(p);par.push(p);r.na++;addPlant(p);n++}
+ if(n)save()}
+// ---- critters ----
+const cm={y:M(0xf5c518),k:M(0x2a2a2a),w:new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.6}),sh:M(0xa0693a),sb:M(0xd9ccb0)},ez=u=>u*u*(3-2*u),rr=a=>a[Math.random()*a.length|0];
+let nextC=8;
+function part(g,m,x,y,z,sx,sy,sz){const o=new THREE.Mesh(SPH,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o}
+function mkBee(){const g=new THREE.Group();part(g,cm.y,0,0,0,.03,.03,.045);part(g,cm.k,0,0,.012,.031,.031,.008);part(g,cm.k,0,0,-.016,.031,.031,.008);part(g,cm.k,0,0,.05,.02,.02,.02);
+ g.userData.w=[part(g,cm.w,.03,.03,0,.032,.004,.016),part(g,cm.w,-.03,.03,0,.032,.004,.016)];g.scale.setScalar(1.8);return g}
+function mkSnail(){const g=new THREE.Group();part(g,cm.sb,0,.014,0,.022,.016,.07);part(g,cm.sb,0,.026,.065,.018,.018,.02);part(g,cm.sh,0,.05,-.012,.04,.04,.036);part(g,cm.sb,.012,.052,.085,.004,.016,.004);part(g,cm.sb,-.012,.052,.085,.004,.016,.004);return g}
+function critStep(dt){nextC-=dt;if(nextC<=0){nextC=18+Math.random()*30;if(V&&!V.tmp&&!dead(V)&&pivot&&crit.length<2&&!document.hidden)spawn()}
+ crit.forEach(c=>c.f(dt));crit=crit.filter(c=>{if(c.done)c.o.parent&&c.o.parent.remove(c.o);return!c.done})}
+function spawn(){const pc=pivot.children.filter(g=>g.userData.p),fl=pc.filter(g=>/pink|yellow/.test(g.userData.p.k)&&!g.userData.busy),mo=pc.filter(g=>g.userData.p.k==="moss");
+ if(fl.length&&(Math.random()<.5||mo.length<2))bee(rr(fl));else if(mo.length>1)snail(mo)}
+function bee(f){f.userData.busy=1;toast("🐝 A bee dropped by");const o=mkBee(),a=Math.random()*6.28,st=new THREE.Vector3(Math.cos(a)*5,1+Math.random()*2,Math.sin(a)*5),ex=new THREE.Vector3(-Math.cos(a+1)*5,2+Math.random()*2,-Math.sin(a+1)*5),tg=new THREE.Vector3(),pv=new THREE.Vector3(),d=new THREE.Vector3(),c={o,done:0,t:0};
+ o.position.copy(st);sc.add(o);f.localToWorld(tg.set(0,.2,0));
+ c.f=dt=>{c.t+=dt;if(!f.parent&&c.t<10)c.t=10;const t=c.t;if(f.parent)f.localToWorld(tg.set(0,.2,0));pv.copy(o.position);
+  if(t<4){const u=ez(t/4);o.position.lerpVectors(st,tg,u);o.position.y+=Math.sin(t*4)*.12*(1-u);o.position.x+=Math.cos(t*3)*.1*(1-u)}
+  else if(t<10)o.position.copy(tg).add(d.set(Math.sin(t*2)*.004,Math.sin(t*5)*.004,0));
+  else if(t<14)o.position.lerpVectors(tg,ex,ez((t-10)/4));
+  else{c.done=1;f.userData.busy=0;return}
+  d.subVectors(o.position,pv);if(d.lengthSq()>1e-6)o.lookAt(o.position.clone().add(d));
+  const fly=t<4||t>=10,fl=Math.sin(t*(fly?80:12))*(fly?.9:.2);o.userData.w[0].rotation.z=fl;o.userData.w[1].rotation.z=-fl};
+ crit.push(c)}
+function snail(list){const o=mkSnail(),UPV=new THREE.Vector3(0,1,0);let cur=rr(list);const pts=[cur],used=new Set(pts);
+ for(let i=0;i<8;i++){let b=null,bd=1e9;for(const g of list)if(!used.has(g)){const dd=g.position.distanceTo(cur.position);if(dd<.4&&dd*(.7+Math.random()*.6)<bd){bd=dd*(.7+Math.random()*.6);b=g}}if(!b)break;used.add(b);pts.push(b);cur=b}
+ if(pts.length<2)return;toast("🐌 A snail is visiting");
+ const P=pts.map(g=>g.position.clone()),N=pts.map(g=>UPV.clone().applyQuaternion(g.quaternion)),segL=P.slice(1).map((p,i)=>Math.max(.01,p.distanceTo(P[i]))),T=segL.reduce((a,b)=>a+b,0)/.04+3,c={o,done:0,t:0},m=new THREE.Matrix4(),x=new THREE.Vector3(),z=new THREE.Vector3(),up=new THREE.Vector3(),fw=new THREE.Vector3();
+ pivot.add(o);
+ c.f=dt=>{c.t+=dt;if(c.t>T){c.done=1;return}
+  const s=Math.min(c.t,T-c.t,1.5)/1.5;let dist=Math.max(0,c.t-1.5)*.04,i=0;
+  while(i<segL.length-1&&dist>segL[i]){dist-=segL[i];i++}
+  const u=Math.min(1,dist/segL[i]);
+  o.position.lerpVectors(P[i],P[i+1],u);up.lerpVectors(N[i],N[i+1],u).normalize();o.position.addScaledVector(up,.035);
+  fw.subVectors(P[i+1],P[i]);fw.addScaledVector(up,-fw.dot(up)).normalize();x.crossVectors(up,fw).normalize();z.crossVectors(x,up);
+  o.quaternion.setFromRotationMatrix(m.makeBasis(x,up,z));o.scale.setScalar(1.4*Math.max(.01,s))};
+ crit.push(c)}
+let T0=performance.now();
+(function loop(t){const dt=Math.min(.05,(t-T0)/1e3);T0=t;critStep(dt);drops=drops.filter(d=>{d.vy-=9*dt;d.position.y+=d.vy*dt;if(d.position.y<-1.5){sc.remove(d);return false}return true});R.render(sc,cam);requestAnimationFrame(loop)})(T0);
+function water(){const m=new THREE.MeshStandardMaterial({color:0x4aa3e8,transparent:true,opacity:.8});for(let i=0;i<26;i++){const d=new THREE.Mesh(SPH,m);d.scale.setScalar(.04);d.position.set((Math.random()-.5)*1.8,2.2+Math.random()*1.5,(Math.random()-.5)*1.8);d.vy=-1;sc.add(d);drops.push(d)}}
+// ---------- game ----------
+const editable=()=>V&&V===S.active&&V.status==="growing"&&!dead(V);
+function show(r){V=r;zoom=1;rs();build(r);ui()}
+function toast(t){const e=$("toast");e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1800)}
+function ui(){const r=V,real=r&&!r.tmp;$("top").style.display=real?"flex":"none";$("bot").style.display=real?"flex":"none";if(!real)return;
+ const p=prog(r),a=r===S.active,ds=since(r),d=dead(r);
+ $("nm").textContent=r.name;$("bar").firstChild.style.width=p*100+"%";
+ $("day").textContent=d?"Withered on day "+(Math.floor(p*GROW)+1):p>=1?"Fully grown":"Day "+(Math.floor(p*GROW)+1)+" of "+GROW;
+ let s="",bad=0;
+ if(!a)s=d?"Withered":"On the shelf";else if(d){s="It dried out after 3 missed days.";bad=1}else if(p>=1)s="Fully grown. Ready for the shelf.";
+ else if(ds===0)s="Hydrated. Water again tomorrow.";else if(ds===1){s="Needs water today."}else{s="Thirsty. Missed "+(ds-1)+" day"+(ds>2?"s":"")+(ds>=3?". Water now or it withers.":".");bad=1}
+ $("stat").textContent=s;$("stat").className=bad?"bad":"";
+ $("tools").style.display=editable()?"flex":"none";
+ $("tools").innerHTML=[["hand","✋","Turn"],...Object.entries(PL).map(([k,v])=>[k,v[0],v[1]]),["erase","🧽","Erase"]].map(([k,e,n])=>`<button data-t="${k}" class="${tool===k?"on":""}">${e}<small>${n}</small></button>`).join("");
+ $("act").innerHTML=!a?(S.active?`<button class="pri" data-a="back">Back to ${esc(S.active.name)}</button>`:`<button class="pri" data-a="new">Adopt a new rock</button>`):d?`<button class="pri" data-a="rest">Lay to rest and adopt new</button>`:p>=1?`<button class="pri" data-a="done">Put on shelf and adopt new</button>`:`<button class="pri" data-a="water" ${ds<1?"disabled":""}>💧 ${ds<1?"Watered today":"Water"}</button>`}
+function tick(){const r=S.active;if(r&&r.status==="growing"&&prog(r)<1&&miss(r)>=3){r.status="dead";r.end=Date.now();save();if(V===r)return show(r)}
+ if(V&&pivot){spread(V);pivot.children.forEach(g=>g.userData.p&&fit(g))}ui()}
+setInterval(tick,30000);document.addEventListener("visibilitychange",()=>!document.hidden&&tick());
+function archive(st){const r=S.active;spread(r);r.status=st;if(st==="grown")r.end=r.start+GROW*DAY;S.shelf.unshift(r);S.active=null;save();start()}
+function adopt(){const name=($("in").value.trim()||"Rocky").slice(0,20),now=Date.now(),r={id:now.toString(36)+Math.random().toString(36).slice(2,6),name,type:sel.r,seed:Math.random()*1e9|0,start:now,last:now,status:"growing",plants:[]};
+ S.active=r;show(r);const k=sel.p,n=k==="moss"?9:5;
+ for(let i=0;i<n;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()*.9-.1,Math.random()-.5).normalize();ray.set(v.clone().multiplyScalar(5),v.clone().negate());const h=ray.intersectObject(rockMesh)[0];if(h){tool=k;place(h)}}
+ tool="hand";save();closeM();ui();toast(name+" is yours. Paint more with the tools.")}
+// ---------- modals ----------
+function openM(h,closable=true){const m=$("modal");m.hidden=false;m.innerHTML=(closable?`<button id="x" data-a="close">✕</button>`:"")+h}
+function closeM(){$("modal").hidden=true}
+function start(){const t=()=>({id:"tmp",tmp:1,type:sel.r,seed:7,start:0,last:0,plants:[]});show(t());
+ openM(`<h2>Adopt a pet rock</h2><p>Water it every day. It takes ${GROW} days to grow in fully, and it withers if you miss 3 days. Paint moss and flowers on it wherever you like.</p>
+ <div class="grid" id="gr">${ROCKS.map(r=>`<button class="opt ${sel.r===r.id?"on":""}" data-r="${r.id}"><b>${r.n}</b><span>${r.d}</span></button>`).join("")}</div>
+ <div class="grid" id="gp">${Object.entries(PL).map(([k,v])=>`<button class="opt ${sel.p===k?"on":""}" data-p="${k}"><b>${v[0]} ${v[1]}</b><span>Starter patches</span></button>`).join("")}</div>
+ <div class="row"><input type="text" id="in" maxlength="20" value="${NAMES[Math.random()*NAMES.length|0]}" aria-label="Name"></div>
+ <div class="row"><button class="pri" data-a="adopt">Adopt</button>${S.shelf.length?`<button data-a="shelf">Shelf</button>`:""}<button data-a="data">Import</button></div>`,false)}
+function shelf(){openM(`<h2>Shelf</h2><p>${S.shelf.length?"Finished and withered rocks. Tap View to turn one around.":"Nothing here yet. Rocks you finish growing will sit here."}</p>`+S.shelf.map((r,i)=>{const T=ROCKS.find(t=>t.id===r.type)||ROCKS[0];return`<div class="item"><span class="dot" style="background:#${T.col.toString(16).padStart(6,"0")}"></span><div><b>${esc(r.name)}</b><br><small>${r.status==="dead"?"Withered":"Fully grown"} on ${new Date(r.end).toLocaleDateString()}, ${r.plants.length} plants</small></div><button data-v="${i}">View</button></div>`}).join(""))}
+function data(){openM(`<h2>Your collection</h2><p>Copy this JSON and save it in a file to back it up. To restore, paste it below and tap Load.</p><textarea id="ta" aria-label="Collection JSON">${esc(JSON.stringify(S))}</textarea>
+ <div class="row"><button class="pri" data-a="copy">Copy</button><button data-a="load">Load pasted JSON</button><button data-a="file">Load .json file</button><input type="file" id="fi" accept=".json,application/json" hidden></div><div class="row"><button data-a="reset" style="color:var(--bad)">Erase everything</button></div>`)}
+let armed=null;
+function doLoad(txt){try{const j=JSON.parse(txt);if(!j||j.v!==1||!Array.isArray(j.shelf)||(j.active&&!Array.isArray(j.active.plants)))throw 0;j.shelf.forEach(r=>{if(!Array.isArray(r.plants))throw 0});S=j;save();closeM();S.active?show(S.active):start();toast("Collection loaded")}catch(e){toast("That is not a valid collection file")}}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const D=b.dataset;
+ if(D.t){tool=D.t;ui()}
+ else if(D.r){sel.r=D.r;start()}else if(D.p){sel.p=D.p;const n=$("in").value;start();$("in").value=n}
+ else if(D.v){show(S.shelf[+D.v]);closeM()}
+ else if(D.a){const a=D.a;if(a!=="reset"&&a!=="load")armed=null;
+  if(a==="close")closeM();else if(a==="adopt")adopt();else if(a==="shelf")shelf();else if(a==="data")data();
+  else if(a==="water"){const r=S.active;r.last=Date.now();save();water();ui()}
+  else if(a==="back")show(S.active);else if(a==="new")start();
+  else if(a==="done")archive("grown");else if(a==="rest")archive("dead");
+  else if(a==="copy"){const t=$("ta");t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast("Copied"),()=>{document.execCommand("copy");toast("Copied")})}
+  else if(a==="file")$("fi").click();
+  else if(a==="load"||a==="reset"){if(armed!==a){armed=a;b.textContent="Tap again to confirm";return}armed=null;if(a==="reset"){S={v:1,active:null,shelf:[]};save();closeM();start()}else doLoad($("ta").value)}}});
+document.addEventListener("change",e=>{if(e.target.id==="fi"&&e.target.files[0]){const f=new FileReader();f.onload=()=>doLoad(f.result);f.readAsText(e.target.files[0])}});
+rs();tick();if(S.active)show(S.active);else start();
+</script></body></html>
