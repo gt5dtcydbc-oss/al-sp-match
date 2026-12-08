@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AniList Log</title>
+<style>
+:root{color-scheme:light;--bg:#f6efde;--card:#fffaee;--ink:#3b3226;--mute:#9a8d76;--line:#e5d9bd;--accent:#e8a5b8;--shelf:#d6bf96;--shelf2:#b99f74;--hl:#f1e2a0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 14px 60px}
+h1{font:600 22px Georgia,serif;margin:0 0 4px}
+.sub{color:var(--mute);margin-bottom:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+input,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+button{cursor:pointer}button:hover{border-color:var(--mute)}
+button.on{background:var(--hl);border-color:transparent;font-weight:600}
+.sp{flex:1}
+#msg{color:var(--mute);margin:10px 0}
+.mh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.mh h2{font:600 20px Georgia,serif;margin:0;min-width:150px}
+.dow,.week{display:grid;grid-template-columns:repeat(7,1fr)}
+.dow div{font-size:11px;color:var(--mute);padding:4px 6px;letter-spacing:.05em}
+.week{position:relative;border-top:1px solid var(--line);min-height:100px}
+.day{padding:4px 5px 6px;min-width:0;border-right:1px solid transparent}
+.day .n{font-size:11px;color:var(--mute)}
+.day.out .n{opacity:.4}
+.day.today .n{background:var(--ink);color:var(--bg);border-radius:10px;padding:0 6px;display:inline-block}
+.covers{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
+.cv{width:min(100%,38px);aspect-ratio:2/3;border-radius:3px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer;flex:none;position:relative}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.cv.t{display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;text-align:center;padding:2px}
+.seg{position:absolute;height:4px;opacity:.85;pointer-events:none}
+.stats{margin-top:14px;color:var(--mute);font-size:13px}
+.yr{margin-bottom:26px}
+.yr h3{font:600 20px Georgia,serif;margin:0 0 8px;display:flex;align-items:baseline;gap:8px}
+.yr h3 span{font:13px -apple-system,sans-serif;color:var(--mute)}
+.shelf{display:flex;flex-wrap:wrap;align-items:flex-end;padding:0 10px;background:repeating-linear-gradient(to bottom,transparent 0 142px,var(--shelf) 142px 148px,var(--shelf2) 148px 152px);border-radius:3px}
+.shelf{background-color:rgba(150,115,60,.07)}
+.bw{height:152px;display:flex;align-items:flex-end;padding-bottom:10px;margin-right:2px;position:relative}
+.bk{background-size:cover;background-position:center;border-radius:2px 2px 0 0;cursor:pointer;transition:transform .15s;position:relative;box-shadow:1px 0 2px rgba(0,0,0,.25)}
+.bk::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(to right,rgba(255,255,255,.28),transparent 18%,transparent 78%,rgba(0,0,0,.28))}
+.bk.a{border-radius:7px 7px 0 0}
+.bw:hover .bk{transform:translateY(-6px)}
+.pop{display:none;position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:104px;aspect-ratio:2/3;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.4);z-index:5;pointer-events:none;background-size:cover;background-position:center}
+.bw:hover{z-index:6}.bw:hover .pop{display:block}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+#modal.show{display:flex}
+.mc{background:var(--card);border-radius:14px;padding:16px;max-width:420px;width:100%;display:flex;gap:14px}
+.mc img,.mc .ph{width:110px;aspect-ratio:2/3;border-radius:6px;object-fit:cover;flex:none}
+.mc h4{margin:0 0 6px;font-size:16px}
+.mc p{margin:2px 0;color:var(--mute)}
+.mc a{color:var(--ink)}
+@media(max-width:600px){.day{padding:3px}.dow div{padding:4px 2px;font-size:10px}.week{min-height:84px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Anime &amp; Manga Log</h1>
+  <div class="sub">Your AniList activity as a calendar and a bookshelf.</div>
+  <div class="bar">
+    <input id="user" placeholder="AniList username" autocomplete="off">
+    <button id="go">Load</button><button id="rf" title="Fetch fresh data from AniList">Refresh</button>
+    <button id="demo">Demo data</button>
+    <span class="sp"></span>
+    <button data-f="all" class="on">All</button><button data-f="ANIME">Anime</button><button data-f="MANGA">Manga</button>
+    <button data-v="cal" class="on">Calendar</button><button data-v="shelf">Bookshelf</button>
+  </div>
+  <div id="msg">Enter your AniList username (profile must be public).</div>
+  <div id="out"></div>
+</div>
+<div id="modal"><div class="mc" id="mc"></div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MS=864e5, today=new Date(new Date().setHours(0,0,0,0));
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const dd=(a,b)=>Math.round((a-b)/MS);
+const key=d=>d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();
+let E=[],view='cal',filt='all',cur=new Date(today.getFullYear(),today.getMonth(),1);
+
+/* ---------- data ---------- */
+const Q=`query($u:String,$t:MediaType){MediaListCollection(userName:$u,type:$t){lists{entries{status progress score(format:POINT_10) updatedAt startedAt{year month day} completedAt{year month day} media{id siteUrl format episodes chapters volumes title{romaji english} coverImage{large color}}}}}}`;
+const fd=f=>f&&f.year&&f.month&&f.day?new Date(f.year,f.month-1,f.day):null;
+async function load(user){
+  const map=new Map();
+  for(const t of['ANIME','MANGA']){
+    const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:Q,variables:{u:user,t}})});
+    if(r.status===429)throw new Error('AniList rate limit reached, please wait '+(r.headers.get('Retry-After')||60)+'s before trying again');
+    const j=await r.json();
+    if(j.errors)throw new Error(j.errors[0].message);
+    for(const l of j.data.MediaListCollection.lists)for(const e of l.entries){
+      const m=e.media,id=t+m.id;
+      if(map.has(id)||!['COMPLETED','CURRENT','REPEATING'].includes(e.status))continue;
+      let end=fd(e.completedAt);
+      if(!end&&e.status==='COMPLETED'&&e.updatedAt)end=new Date(new Date(e.updatedAt*1000).setHours(0,0,0,0));
+      map.set(id,{id,type:t,title:m.title.english||m.title.romaji,cover:m.coverImage.large,color:m.coverImage.color||'#9aa5b1',
+        status:e.status,start:fd(e.startedAt),end,score:e.score,progress:e.progress,
+        total:t==='ANIME'?(m.episodes||e.progress):(m.chapters||m.volumes||e.progress),format:m.format,url:m.siteUrl});
+    }
+  }
+  return[...map.values()];
+}
+const ph=(t,c)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="#222"/></linearGradient></defs><rect width="200" height="300" fill="url(#g)"/><circle cx="150" cy="80" r="50" fill="#fff" opacity=".18"/><text x="100" y="170" font-family="Georgia,serif" font-size="22" fill="#fff" text-anchor="middle">${esc(t.slice(0,16))}</text></svg>`).replace(/'/g,'%27');
+function demo(){
+  const names=[['Frieren','A'],['Monster','M'],['Dandadan','M'],['Mushishi','A'],['Vinland Saga','M'],['Dungeon Meshi','M'],['Cowboy Bebop','A'],['Berserk','M'],['Haikyuu!!','A'],['Spy x Family','A'],['Blue Period','M'],['Ping Pong','A'],['Chainsaw Man','M'],['Kaiji','A'],['Oshi no Ko','A'],['20th Century Boys','M'],['Violet Evergarden','A'],['Pluto','M'],['Bocchi the Rock!','A'],['Witch Hat Atelier','M'],['Odd Taxi','A'],['Look Back','M'],['Skip and Loafer','A'],['Fire Punch','M'],['Gintama','A'],['Blame!','M'],['Lain','A'],['Uzumaki','M'],['Mob Psycho 100','A'],['Slam Dunk','M'],['Steins;Gate','A'],['Planetes','M'],['Hunter x Hunter','A'],['Akira','M'],['Clannad','A'],['Orb','M'],['Trigun','A'],['Vagabond','M'],['Sk8 the Infinity','A'],['Delicious in Dungeon','A']];
+  const pal=['#e57373','#64b5f6','#81c784','#ffb74d','#ba68c8','#4db6ac','#f06292','#a1887f','#7986cb','#dce775'];
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  return names.map(([t,k],i)=>{
+    const end=addDays(today,-Math.floor(rnd()*620)+8),len=k==='A'?2+Math.floor(rnd()*12):3+Math.floor(rnd()*25);
+    return{id:'d'+i,type:k==='A'?'ANIME':'MANGA',title:t,cover:ph(t,pal[i%pal.length]),color:pal[i%pal.length],status:'COMPLETED',
+      start:rnd()>.15?addDays(end,-len):null,end,score:6+Math.floor(rnd()*5),progress:0,total:k==='A'?12+Math.floor(rnd()*50):30+Math.floor(rnd()*300),format:k==='A'?'TV':'MANGA',url:'https://anilist.co'};
+  }).concat([{id:'dc',type:'ANIME',title:'Currently watching',cover:null,color:'#64b5f6',status:'CURRENT',start:addDays(today,-9),end:null,score:0,progress:5,total:12,format:'TV',url:'https://anilist.co'}]);
+}
+
+/* ---------- helpers ---------- */
+const vis=()=>E.filter(e=>filt==='all'||e.type===filt);
+const marker=e=>e.end||e.start;
+const dark=c=>{const n=parseInt(c.slice(1),16);return(.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255))<150};
+const cover=e=>`<div class="cv${e.cover?'':' t'}" data-id="${e.id}" style="background:${e.color}" title="${esc(e.title)}">${e.cover?`<img loading="lazy" src="${e.cover}" alt="" onerror="this.style.display='none'">`:esc(e.title.slice(0,14))}</div>`;
+const fmt=d=>d?d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'—';
+
+/* ---------- calendar ---------- */
+function renderCal(){
+  const y=cur.getFullYear(),m=cur.getMonth(),off=(new Date(y,m,1).getDay()+6)%7;
+  const gs=new Date(y,m,1-off),weeks=Math.ceil((off+new Date(y,m+1,0).getDate())/7);
+  const list=vis();
+  let h=`<div class="mh"><button id="pv">‹</button><h2>${cur.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h2><button id="nx">›</button><button id="td">Today</button></div>
+  <div class="dow">${['MON','TUE','WED','THU','FRI','SAT','SUN'].map(d=>`<div>${d}</div>`).join('')}</div>`;
+  for(let w=0;w<weeks;w++){
+    const ws=addDays(gs,w*7),we=addDays(ws,6);
+    const segs=[];
+    for(const e of list){
+      let a=e.start,b=e.end||(e.status!=='COMPLETED'?today:null);
+      if(!a||!b)continue;if(b<a)[a,b]=[b,a];
+      if(a>we||b<ws)continue;
+      segs.push({e,c0:Math.max(0,dd(a,ws)),c1:Math.min(6,dd(b,ws)),sa:a>=ws,sb:b<=we});
+    }
+    segs.sort((p,q)=>p.c0-q.c0);
+    const lanes=[];
+    for(const s of segs){let l=lanes.findIndex(x=>x<s.c0);if(l<0){l=lanes.length;lanes.push(-1)}lanes[l]=s.c1;s.l=l}
+    const pad=24+Math.min(lanes.length,6)*6+4;
+    h+=`<div class="week">`;
+    for(const s of segs)h+=`<div class="seg" style="background:${s.e.color};left:calc(${s.c0}/7*100% + ${s.sa?4:0}px);width:calc(${s.c1-s.c0+1}/7*100% - ${(s.sa?4:0)+(s.sb?4:0)}px);top:${22+Math.min(s.l,5)*6}px;border-radius:${s.sa?4:0}px ${s.sb?4:0}px ${s.sb?4:0}px ${s.sa?4:0}px"></div>`;
+    for(let c=0;c<7;c++){
+      const d=addDays(ws,c),k=key(d);
+      const cs=list.filter(e=>{const mk=marker(e);return mk&&key(mk)===k});
+      h+=`<div class="day${d.getMonth()!==m?' out':''}${k===key(today)?' today':''}" style="padding-top:4px"><span class="n">${String(d.getDate()).padStart(2,'0')}</span><div class="covers" style="margin-top:${pad-22}px">${cs.map(cover).join('')}</div></div>`;
+    }
+    h+=`</div>`;
+  }
+  const inM=list.filter(e=>e.end&&e.end.getFullYear()===y&&e.end.getMonth()===m);
+  h+=`<div class="stats">${inM.length} finished this month · ${inM.filter(e=>e.type==='ANIME').length} anime · ${inM.filter(e=>e.type==='MANGA').length} manga</div>`;
+  $('#out').innerHTML=h;
+  $('#pv').onclick=()=>{cur=new Date(y,m-1,1);renderCal()};
+  $('#nx').onclick=()=>{cur=new Date(y,m+1,1);renderCal()};
+  $('#td').onclick=()=>{cur=new Date(today.getFullYear(),today.getMonth(),1);renderCal()};
+}
+
+/* ---------- bookshelf ---------- */
+function renderShelf(){
+  const by={};
+  for(const e of vis()){const d=e.status==='COMPLETED'?marker(e):null;if(!d)continue;(by[d.getFullYear()]??=[]).push(e)}
+  const yrs=Object.keys(by).sort((a,b)=>b-a);
+  if(!yrs.length){$('#out').innerHTML='<p>Nothing completed yet.</p>';return}
+  $('#out').innerHTML=yrs.map(y=>{
+    const l=by[y].sort((a,b)=>marker(a)-marker(b));
+    return`<div class="yr"><h3>${y}<span>${l.length} finished</span></h3><div class="shelf">${l.map(e=>{
+      const hs=[...e.id].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+      const w=Math.max(22,Math.min(42,16+Math.sqrt(e.total||12)*3)),ht=132;
+      const bg=`background-color:${e.color};${e.cover?`background-image:url('${e.cover.replace(/'/g,'%27')}')`:''}`;
+      return`<div class="bw"><div class="bk ${e.type==='ANIME'?'a':'m'}" data-id="${e.id}" title="${esc(e.title)}" style="width:${w}px;height:${ht}px;${bg}"></div><div class="pop" style="${bg}"></div></div>`}).join('')}</div></div>`}).join('');
+}
+
+/* ---------- ui ---------- */
+function render(){view==='cal'?renderCal():renderShelf()}
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('[data-id]');
+  if(t){const e=E.find(x=>x.id===t.dataset.id);if(!e)return;
+    $('#mc').innerHTML=`${e.cover?`<img src="${e.cover}" alt="">`:`<div class="ph" style="background:${e.color}"></div>`}<div><h4>${esc(e.title)}</h4>
+    <p>${e.type==='ANIME'?'Anime':'Manga'}${e.format?' · '+esc(e.format):''}</p><p>Started: ${fmt(e.start)}</p><p>${e.end?'Finished: '+fmt(e.end):'In progress'}</p>
+    ${e.score?`<p>Score: ${e.score}/10</p>`:''}<p><a href="${esc(e.url)}" target="_blank" rel="noopener">Open on AniList</a></p></div>`;
+    $('#modal').classList.add('show');return}
+  if(ev.target.id==='modal')$('#modal').classList.remove('show');
+});
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filt=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));render()});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x===b));render()});
+const TTL=36e5;let busy=false;
+const revive=s=>JSON.parse(s,(k,v)=>(k==='start'||k==='end')&&v?new Date(v):v);
+async function go(force){
+  const u=$('#user').value.trim();if(!u||busy)return;
+  const ck='anilist-cache-'+u.toLowerCase();
+  try{const c=JSON.parse(localStorage.getItem(ck)||'null');
+    if(!force&&c&&Date.now()-c.t<TTL){E=revive(JSON.stringify(c.d));
+      $('#msg').textContent=`${E.length} entries for ${u} (cached ${Math.round((Date.now()-c.t)/60000)} min ago, no request made). Use Refresh for fresh data.`;render();return}}catch(_){}
+  busy=true;$('#go').disabled=$('#rf').disabled=true;
+  $('#msg').textContent='Loading from AniList…';
+  try{
+    E=await load(u);
+    try{localStorage.setItem('anilist-user',u);localStorage.setItem(ck,JSON.stringify({t:Date.now(),d:E}))}catch(_){}
+    $('#msg').textContent=`${E.length} entries loaded for ${u}.`;render();
+  }catch(err){$('#msg').textContent='Could not load: '+err.message+' (open this file in a normal browser tab with internet access)'}
+  busy=false;$('#go').disabled=false;setTimeout(()=>$('#rf').disabled=false,30000);
+}
+$('#go').onclick=()=>go();
+$('#rf').onclick=()=>go(true);
+$('#user').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+$('#demo').onclick=()=>{E=demo();$('#msg').textContent='Showing demo data.';render()};
+try{const s=localStorage.getItem('anilist-user');if(s){$('#user').value=s;go()}}catch(_){}
+</script>
+</body>
+</html>
