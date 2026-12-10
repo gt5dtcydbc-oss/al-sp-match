@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171210">
+<title>書架 · Art Book Shelf — 37 volumes, one shelf</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23171210'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23f2b23e' font-family='serif'%3E書%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#171210; --ink2:#211913; --ink3:#2a2018;
+  --paper:#f3ead9; --paper-dim:#cbbb9f; --muted:#a5947c;
+  --amber:#f2b23e; --amber2:#e08a2e; --magenta:#e84f8e; --red:#d8402e;
+  --green:#7fb069; --cyan:#59c2d6; --yellow:#f2d43d; --violet:#9a6fc0;
+  --ok:#86c98a; --warn:#e8b34b; --danger:#e05252; --info:#6db3d6;
+  --lamp:#ffb266; --lampA:rgba(255,178,102,.22); --lampB:rgba(255,178,102,.07);
+  --pool-op:.8; --booklight:1.06; --leanAmt:3deg; --gap:3px; --fit:1;
+  --wood1:#6b4a2f; --wood2:#4a3018; --wood3:#2d1c0e; --edge:#1f1207;
+  --topbar:64px; --console:132px;
+  --serif:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --sans:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+body[data-wood="oak"]{--wood1:#a87b4a;--wood2:#7d5a32;--wood3:#54391c;--edge:#3a2712}
+body[data-wood="ash"]{--wood1:#b0a08c;--wood2:#847662;--wood3:#584e40;--edge:#3c342a}
+body[data-wood="ink"]{--wood1:#3d3733;--wood2:#282320;--wood3:#161311;--edge:#0d0b0a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scrollbar-color:var(--amber2) var(--ink2)}
+body{background:var(--ink);color:var(--paper);font-family:var(--sans);overflow-x:hidden;min-height:100dvh}
+::selection{background:var(--amber);color:var(--ink)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:var(--info)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:4px}
+
+/* ---------- room scene ---------- */
+#scene{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.wall{position:absolute;inset:0;background:
+  radial-gradient(1100px 640px at 50% 16%, var(--lampB), transparent 70%),
+  linear-gradient(180deg,#1c1512 0%,#150f0c 55%,#0e0a08 100%)}
+.pool{position:absolute;left:50%;top:6%;width:min(1200px,96vw);height:78%;transform:translateX(-50%);
+  background:radial-gradient(52% 60% at 50% 34%, var(--lampA), transparent 72%);
+  opacity:var(--pool-op);mix-blend-mode:screen;transition:opacity .3s}
+.vignette{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 42%, transparent 55%, rgba(5,3,2,.55) 100%)}
+.grain{position:absolute;inset:-40px;opacity:.055;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+#lamp{position:absolute;left:50%;top:calc(var(--topbar) + 2px);transform:translateX(-50%);width:120px;height:150px;opacity:.95}
+#lamp .cord{stroke:#3a2c1e;stroke-width:2.5}
+#lamp .shade{fill:#2b2118;stroke:rgba(242,178,62,.28);stroke-width:1.5}
+#lamp .bulb{fill:var(--lamp);filter:drop-shadow(0 0 16px var(--lamp)) drop-shadow(0 0 42px var(--lampA))}
+#lamp.flicker .bulb{animation:flick 1.15s ease-out 1}
+@keyframes flick{0%{opacity:0}12%{opacity:1}20%{opacity:.25}30%{opacity:1}42%{opacity:.5}55%,100%{opacity:1}}
+#dust{position:absolute;inset:0;width:100%;height:100%}
+
+/* ---------- top bar ---------- */
+#topbar{position:fixed;top:0;left:0;right:0;height:var(--topbar);z-index:40;display:flex;align-items:center;gap:14px;
+  padding:0 18px;background:rgba(20,14,10,.82);backdrop-filter:blur(10px);border-bottom:1px solid rgba(242,178,62,.16)}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:8px;font-family:var(--serif);font-weight:800;font-size:20px;
+  color:var(--ink);background:linear-gradient(140deg,var(--amber),var(--amber2));box-shadow:0 0 18px rgba(242,178,62,.35)}
+.brand-txt b{display:block;font-weight:900;font-size:14px;letter-spacing:.22em}
+.brand-txt span{display:block;font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.08em;margin-top:1px}
+.search{margin-left:auto;position:relative;display:flex;align-items:center}
+.search input{width:clamp(150px,26vw,300px);height:38px;padding:0 62px 0 34px;border-radius:9px;color:var(--paper);
+  background:rgba(0,0,0,.35);border:1px solid rgba(242,178,62,.22);font:500 13px var(--sans);transition:border-color .2s, box-shadow .2s}
+.search input::placeholder{color:var(--muted)}
+.search input:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 3px rgba(242,178,62,.15)}
+.search .mag{position:absolute;left:11px;color:var(--muted);pointer-events:none;display:flex}
+#searchCount{position:absolute;right:30px;font:600 10px var(--mono);color:var(--amber);pointer-events:none;white-space:nowrap}
+#searchCount.none{color:var(--danger)}
+#searchClear{position:absolute;right:6px;width:22px;height:22px;display:none;place-items:center;border-radius:6px;color:var(--muted)}
+#searchClear:hover{color:var(--paper);background:rgba(255,255,255,.08)}
+.search.has #searchClear{display:grid}
+#soundBtn{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:9px;border:1px solid rgba(242,178,62,.25);color:var(--amber);transition:.2s}
+#soundBtn:hover{background:rgba(242,178,62,.12);box-shadow:0 0 14px rgba(242,178,62,.2)}
+#soundBtn[aria-pressed="false"]{color:var(--muted);border-color:rgba(165,148,124,.3)}
+
+/* ---------- main / shelf ---------- */
+main{position:relative;z-index:2;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;
+  padding:calc(var(--topbar) + 26px) 26px calc(var(--console) + 22px)}
+.shelf-zone{width:100%;max-width:1760px;margin:0 auto}
+.hint{text-align:center;margin-bottom:20px;opacity:0;transition:opacity .8s .5s}
+.hint.in{opacity:1}
+.hint b{font:600 12px var(--mono);letter-spacing:.34em;color:var(--amber)}
+.hint p{margin-top:6px;font-size:13px;color:var(--paper-dim)}
+.hint p em{font-style:normal;font-family:var(--serif);color:var(--muted)}
+#hintLit{color:var(--amber);font-family:var(--mono);font-size:11px}
+#wrap{position:relative;overflow:hidden;margin:0 auto;width:100%}
+#wrap.scrolling{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--amber2) rgba(0,0,0,.4)}
+#wrap::-webkit-scrollbar{height:10px}
+#wrap::-webkit-scrollbar-track{background:rgba(0,0,0,.4);border-radius:6px}
+#wrap::-webkit-scrollbar-thumb{background:linear-gradient(90deg,var(--amber2),var(--amber));border-radius:6px}
+#wrap::-webkit-scrollbar-thumb:hover{background:var(--amber)}
+#inner{margin:0 auto;position:relative}
+#row{display:flex;align-items:flex-end;gap:var(--gap);width:max-content;height:346px;
+  transform:scale(var(--fit));transform-origin:bottom left}
+.slot{position:relative;flex:none;perspective:700px;opacity:0;transform:translateY(26px)}
+.slot.in{opacity:1;transform:none;transition:opacity .55s ease,transform .55s cubic-bezier(.2,.9,.3,1.15)}
+.slot:hover,.slot:focus-within{z-index:6}
+.slot.dim{opacity:.15;filter:saturate(.15) brightness(.55);transition:opacity .25s,filter .25s}
+.slot.hit .book .spine-core{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 2px var(--amber),0 0 22px rgba(242,178,62,.5)}
+.book{position:relative;display:block;width:100%;height:100%;padding:0;text-align:inherit;
+  transform:translateY(var(--lift,0px)) rotate(var(--lean,0deg)) rotateX(var(--tilt,0deg));transform-origin:bottom center;
+  transition:transform .28s cubic-bezier(.34,1.45,.4,1)}
+.book:hover,.book:focus-visible{--lift:-14px;--tilt:-11deg}
+.book:focus-visible{outline:none}
+.book::after{content:"";position:absolute;left:6%;right:6%;bottom:-9px;height:10px;opacity:.8;
+  background:radial-gradient(50% 100% at 50% 50%,rgba(0,0,0,.55),transparent 72%);filter:blur(2px);transition:.28s}
+.book:hover::after{left:-12%;right:-12%;bottom:-13px;opacity:.95}
+.book.pulled::before{content:"";position:absolute;top:-5px;right:3px;width:6px;height:17px;z-index:3;background:var(--amber);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.slot:nth-child(7n+4) .book{--lean:calc(var(--leanAmt) * -1)}
+.slot:nth-child(11n+7) .book{--lean:calc(var(--leanAmt) * .6)}
+.slot.tiny .book{--lean:0deg !important}
+.spine-core{position:absolute;inset:0;border-radius:3px 3px 1px 1px;overflow:hidden;display:flex;flex-direction:column;align-items:center;
+  padding:8px 0 6px;filter:brightness(var(--booklight));transition:filter .2s;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 3px rgba(0,0,0,.35)}
+.book:hover .spine-core,.book:focus-visible .spine-core{filter:brightness(calc(var(--booklight) * 1.14))}
+.spine-orn{flex:none;height:17px;margin-bottom:6px;display:flex;align-items:center}
+.spine-orn svg{width:15px;height:15px;stroke-width:5.5}
+.spine-title{flex:1;min-height:0;align-self:center;writing-mode:vertical-rl;font-family:var(--serif);font-weight:700;
+  letter-spacing:.1em;line-height:1;white-space:nowrap;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,#000 86%,transparent);mask-image:linear-gradient(180deg,#000 86%,transparent)}
+.spine-title.latin{font-family:var(--sans);font-weight:900;letter-spacing:.14em}
+.spine-title.foil{background:linear-gradient(180deg,#f4df9a,#c9a23f 45%,#f7e7b0 70%,#a8842e);-webkit-background-clip:text;background-clip:text;color:transparent !important}
+.spine-foot{flex:none;margin-top:6px;font:600 7px var(--mono);letter-spacing:.06em;opacity:.78;white-space:nowrap}
+.board{height:24px;border-radius:2px;position:relative;
+  background:linear-gradient(180deg,var(--wood1),var(--wood2) 55%,var(--wood3)),
+  repeating-linear-gradient(93deg,rgba(0,0,0,.14) 0 2px,transparent 2px 9px);
+  background-blend-mode:multiply;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 14px 30px rgba(0,0,0,.6),0 30px 60px rgba(0,0,0,.4)}
+.board-edge{height:9px;border-radius:0 0 3px 3px;background:linear-gradient(180deg,var(--wood3),var(--edge));box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.bracket{position:absolute;top:100%;width:26px;height:30px;background:linear-gradient(180deg,var(--edge),#0a0604);clip-path:polygon(0 0,100% 0,30% 100%,0 100%)}
+.bracket.l{left:7%}.bracket.r{right:7%;transform:scaleX(-1)}
+#swipeHint{position:absolute;right:10px;bottom:44px;font:600 10px var(--mono);letter-spacing:.14em;color:var(--amber);
+  background:rgba(20,14,10,.85);border:1px solid rgba(242,178,62,.35);border-radius:20px;padding:6px 12px;pointer-events:none;
+  opacity:0;transition:opacity .4s;animation:nudge 1.6s ease-in-out infinite}
+#wrap.scrolling #swipeHint{opacity:1}
+#wrap.scrolling.seen #swipeHint{opacity:0}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+
+/* ---------- tooltip ---------- */
+#tooltip{position:fixed;z-index:45;pointer-events:none;max-width:270px;transform:translate(-50%,-100%);
+  background:rgba(26,18,12,.96);border:1px solid rgba(242,178,62,.3);border-radius:9px;padding:9px 12px;
+  box-shadow:0 10px 30px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}
+#tooltip.show{opacity:1}
+#tooltip b{display:block;font-size:12.5px;font-weight:700;line-height:1.35}
+#tooltip i{display:block;font-style:normal;font-family:var(--serif);font-size:11px;color:var(--paper-dim);margin-top:2px}
+#tooltip s{display:block;text-decoration:none;font:400 10px var(--mono);color:var(--muted);margin-top:3px}
+#tooltip::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:rgba(242,178,62,.3)}
+
+/* ---------- console ---------- */
+#consoleBar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(22,15,10,.9);backdrop-filter:blur(10px);
+  border-top:1px solid rgba(242,178,62,.18);transform:translateY(110%);transition:transform .6s .35s cubic-bezier(.2,.9,.3,1)}
+#consoleBar.in{transform:none}
+.strip{display:flex;gap:28px;align-items:stretch;padding:12px 20px 14px;overflow-x:auto;justify-content:center;
+  scrollbar-width:thin;scrollbar-color:var(--amber2) rgba(0,0,0,.4)}
+.strip::-webkit-scrollbar{height:8px}
+.strip::-webkit-scrollbar-track{background:rgba(0,0,0,.4)}
+.strip::-webkit-scrollbar-thumb{background:linear-gradient(90deg,var(--amber2),var(--amber));border-radius:4px}
+.grp{flex:none;display:flex;flex-direction:column;gap:7px;padding-right:26px;border-right:1px solid rgba(242,178,62,.12)}
+.grp:last-child{border-right:0;padding-right:0}
+.grp-label{font:600 9px var(--mono);letter-spacing:.3em;color:var(--amber)}
+.grp-label i{font-style:normal;font-family:var(--serif);color:var(--muted);margin-left:5px;letter-spacing:.1em}
+.grp-row{display:flex;gap:16px;align-items:center}
+.ctl{display:flex;flex-direction:column;gap:3px}
+.ctl-name{font:500 10px var(--sans);color:var(--paper-dim);display:flex;justify-content:space-between;gap:8px}
+.ctl-name output{font:600 10px var(--mono);color:var(--amber)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:96px;height:20px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--wood1),var(--wood3))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;margin-top:-5px;
+  background:radial-gradient(circle at 35% 35%,#ffd98a,var(--amber2));box-shadow:0 0 8px rgba(242,178,62,.6);border:1px solid #8a5a1a;transition:transform .15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--wood2)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--amber);border:1px solid #8a5a1a;box-shadow:0 0 8px rgba(242,178,62,.6)}
+select{height:30px;padding:0 8px;border-radius:7px;background:var(--ink2);color:var(--paper);border:1px solid rgba(242,178,62,.28);
+  font:500 11.5px var(--sans);cursor:pointer}
+select:hover{border-color:var(--amber)}
+.toggle{display:flex;align-items:center;gap:8px;cursor:pointer;font:500 11px var(--sans);color:var(--paper-dim)}
+.toggle input{position:absolute;opacity:0;width:0}
+.toggle .track{width:34px;height:18px;border-radius:10px;background:var(--ink3);border:1px solid rgba(242,178,62,.3);position:relative;transition:.2s;flex:none}
+.toggle .track::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--muted);transition:.2s}
+.toggle input:checked + .track{background:rgba(242,178,62,.3);border-color:var(--amber)}
+.toggle input:checked + .track::after{left:18px;background:var(--amber);box-shadow:0 0 8px rgba(242,178,62,.7)}
+.toggle input:focus-visible + .track{outline:2px solid var(--amber);outline-offset:2px}
+.btn{height:32px;padding:0 14px;border-radius:8px;border:1px solid rgba(242,178,62,.4);color:var(--amber);
+  font:700 11px var(--sans);letter-spacing:.06em;transition:.18s;white-space:nowrap}
+.btn:hover{background:rgba(242,178,62,.14);box-shadow:0 0 14px rgba(242,178,62,.25);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(140deg,var(--amber),var(--amber2));color:var(--ink);border-color:transparent}
+.btn.primary:hover{box-shadow:0 4px 18px rgba(242,178,62,.45)}
+.btn i{font-style:normal;font-family:var(--serif);margin-left:5px;opacity:.75}
+
+/* ---------- reading dialog ---------- */
+#dialog{position:fixed;inset:0;z-index:60;visibility:hidden}
+#dialog.open{visibility:visible}
+#scrim{position:absolute;inset:0;background:rgba(9,6,4,.8);backdrop-filter:blur(7px);opacity:0;transition:opacity .3s}
+#dialog.open #scrim{opacity:1}
+#reading{position:relative;height:100dvh;overflow-y:auto;display:grid;grid-template-columns:auto 410px;gap:52px;
+  align-content:center;justify-content:center;align-items:center;padding:70px 26px 40px;
+  scrollbar-width:thin;scrollbar-color:var(--amber2) rgba(0,0,0,.4)}
+#reading::-webkit-scrollbar{width:9px}
+#reading::-webkit-scrollbar-track{background:rgba(0,0,0,.4)}
+#reading::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--amber2),var(--amber));border-radius:5px}
+#stage{position:relative;perspective:1300px;opacity:0;transition:opacity .3s}
+#dialog.open #stage{opacity:1}
+#tome{--cw:300px;--ch:calc(var(--cw) * 1.4);--d:40px;width:var(--cw);height:var(--ch);position:relative;
+  transform-style:preserve-3d;transform:rotateX(4deg) rotateY(-16deg)}
+.face{position:absolute;backface-visibility:hidden}
+.t-front{inset:0;transform:translateZ(calc(var(--d) / 2));border-radius:2px 5px 5px 2px;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.t-back{inset:0;transform:rotateY(180deg) translateZ(calc(var(--d) / 2));border-radius:5px 2px 2px 5px}
+.t-spine{left:50%;top:0;width:var(--d);height:100%;margin-left:calc(var(--d) / -2);
+  transform:rotateY(-90deg) translateZ(calc(var(--cw) / 2))}
+.t-pages{left:50%;top:0;width:calc(var(--d) - 4px);height:calc(100% - 6px);margin-top:3px;margin-left:calc(var(--d) / -2);
+  transform:rotateY(90deg) translateZ(calc(var(--cw) / 2 - 2px));
+  background:repeating-linear-gradient(90deg,#efe6d2 0 2px,#d6cab0 2px 3px)}
+.t-top{left:0;top:50%;width:calc(100% - 5px);height:calc(var(--d) - 4px);margin-top:calc(var(--d) / -2);
+  transform:rotateX(90deg) translateZ(calc(var(--ch) / 2 - 2px));
+  background:repeating-linear-gradient(180deg,#ece2cc 0 2px,#cfc3a8 2px 3px)}
+#tomeShadow{width:calc(var(--cw,300px) * 1.05);height:34px;margin:26px auto 0;border-radius:50%;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.65),transparent 70%);filter:blur(7px)}
+#card{width:410px;max-width:100%;max-height:min(600px,calc(100dvh - 150px));overflow-y:auto;position:relative;
+  background:linear-gradient(180deg,#261c13,#1d150e);border:1px solid rgba(242,178,62,.28);border-left:4px solid var(--amber);
+  border-radius:13px;padding:24px 24px 16px;box-shadow:0 24px 70px rgba(0,0,0,.7);
+  background-image:repeating-linear-gradient(180deg,transparent 0 27px,rgba(243,234,217,.035) 27px 28px);
+  opacity:0;transform:translateY(16px);transition:opacity .35s .1s,transform .35s .1s;
+  scrollbar-width:thin;scrollbar-color:var(--amber2) rgba(0,0,0,.35)}
+#dialog.open #card{opacity:1;transform:none}
+#card::-webkit-scrollbar{width:8px}
+#card::-webkit-scrollbar-track{background:rgba(0,0,0,.35)}
+#card::-webkit-scrollbar-thumb{background:var(--amber2);border-radius:4px}
+.c-eyebrow{font:600 10px var(--mono);letter-spacing:.24em;color:var(--amber);display:flex;justify-content:space-between;gap:10px}
+.c-eyebrow span{color:var(--muted);letter-spacing:.08em}
+.c-title{font-family:var(--serif);font-weight:800;font-size:23px;line-height:1.3;margin:10px 0 3px}
+.c-jp{font-family:var(--serif);font-size:13.5px;color:var(--paper-dim)}
+.c-meta{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:16px 0;padding:13px 0;border-top:1px solid rgba(242,178,62,.16);border-bottom:1px solid rgba(242,178,62,.16)}
+.c-meta dt{font:600 9.5px var(--mono);letter-spacing:.16em;color:var(--muted);text-transform:uppercase;padding-top:2px}
+.c-meta dd{font-size:13px;color:var(--paper)}
+.c-isbn{margin:2px 0 14px}
+.isbn-val{display:flex;align-items:center;gap:10px;font:600 15px var(--mono);color:var(--amber)}
+.copybtn{width:28px;height:28px;display:grid;place-items:center;border-radius:7px;border:1px solid rgba(242,178,62,.4);color:var(--amber);transition:.15s}
+.copybtn:hover{background:rgba(242,178,62,.15)}
+.chip{display:inline-flex;align-items:center;gap:7px;font:600 10.5px var(--mono);letter-spacing:.06em;padding:6px 11px;border-radius:7px}
+.chip.warn{color:var(--warn);background:rgba(232,179,75,.1);border:1px solid rgba(232,179,75,.4)}
+.chip.mute{color:var(--muted);background:rgba(165,148,124,.08);border:1px solid rgba(165,148,124,.35)}
+.lookup{margin-top:9px;font-size:12px;color:var(--paper-dim)}
+.lookup a{color:var(--info);text-decoration:underline dotted;text-underline-offset:3px;margin-right:4px}
+.lookup a:hover{color:var(--cyan)}
+.c-blurb{font-size:13.5px;line-height:1.7;color:var(--paper-dim);margin-bottom:16px}
+.c-foot{position:sticky;bottom:-16px;background:linear-gradient(180deg,transparent,#1d150e 30%);padding:12px 0 8px;margin-top:4px;
+  display:flex;gap:9px;align-items:center;border-top:1px solid rgba(242,178,62,.14)}
+.c-foot .btn{height:36px}
+.c-keys{margin-left:auto;font:400 9.5px var(--mono);color:var(--muted);text-align:right;line-height:1.5}
+#btnClose{position:fixed;top:16px;right:16px;z-index:70;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(26,18,12,.9);border:1px solid rgba(243,234,217,.25);color:var(--paper);font-size:20px;transition:.2s}
+#btnClose:hover{border-color:var(--amber);color:var(--amber);transform:rotate(90deg)}
+
+/* ---------- cover art ---------- */
+.cover-art{position:absolute;inset:0;font-size:calc(var(--cw) / 19);overflow:hidden;font-family:var(--sans)}
+.cv-frame{position:absolute;inset:.55em;border:1px solid currentColor;opacity:.28;pointer-events:none}
+.cv-motif{position:absolute;display:flex}
+.cv-motif svg{width:100%;height:100%}
+.cv-jp{position:absolute;writing-mode:vertical-rl;font-family:var(--serif);font-weight:800;line-height:1.25;letter-spacing:.12em}
+.cv-en{position:absolute;font-weight:900;line-height:1.2;letter-spacing:.04em}
+.cv-by{position:absolute;font:600 .62em var(--mono);letter-spacing:.1em;opacity:.85}
+.cv-pub{position:absolute;font:700 .55em var(--mono);letter-spacing:.14em;border:1px solid currentColor;padding:.3em .6em;opacity:.75}
+.cv-tag{position:absolute;font:900 .55em var(--sans);letter-spacing:.2em;color:var(--cacc);border:1.5px solid var(--cacc);padding:.35em .7em;border-radius:.4em}
+.cv-A .cv-jp{right:9%;top:7%;font-size:1.5em;max-height:74%}
+.cv-A .cv-en{left:8%;top:7%;font-size:.72em;max-width:52%;text-transform:uppercase;letter-spacing:.16em}
+.cv-A .cv-motif{left:8%;top:26%;width:9em;height:9em;color:var(--cacc)}
+.cv-A .cv-by{left:8%;bottom:9%;max-width:60%}
+.cv-A .cv-pub{right:8%;bottom:7%}
+.cv-A .cv-tag{left:8%;bottom:20%}
+.cv-B .cv-en{left:8%;top:8%;font-size:1.5em;max-width:82%;text-transform:uppercase}
+.cv-B .cv-jp{left:8%;bottom:16%;font-size:.95em;max-height:44%;opacity:.9}
+.cv-B .cv-motif{right:6%;bottom:8%;width:8.5em;height:8.5em;color:var(--cacc)}
+.cv-B .cv-by{left:8%;top:calc(8% + 5.5em);max-width:70%}
+.cv-B .cv-pub{left:8%;bottom:6%}
+.cv-B .cv-tag{right:8%;top:8%}
+.cv-C .cv-en{left:0;right:0;top:9%;text-align:center;font-size:.8em;padding:0 8%;text-transform:uppercase}
+.cv-C .cv-motif{left:50%;top:34%;transform:translateX(-50%);width:5.5em;height:5.5em;color:var(--cacc)}
+.cv-C .cv-jp,.cv-C .cv-by{display:none}
+.cv-C .cv-pub{left:50%;bottom:7%;transform:translateX(-50%)}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;bottom:calc(var(--console) + 18px);transform:translate(-50%,14px);z-index:80;
+  background:rgba(26,18,12,.96);border:1px solid rgba(242,178,62,.45);color:var(--paper);border-radius:10px;
+  padding:10px 18px;font:600 12.5px var(--sans);box-shadow:0 12px 34px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.28s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.ok{border-color:var(--ok)} #toast.bad{border-color:var(--danger)}
+noscript{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:var(--ink);color:var(--paper);font-size:15px;text-align:center;padding:30px}
+
+@media (max-width:900px){
+  #reading{grid-template-columns:1fr;justify-items:center;gap:26px;align-content:start;padding-top:72px}
+  #tome{--cw:clamp(200px,58vw,250px)}
+  #card{width:min(430px,100%);max-height:none;overflow:visible}
+  .c-foot{position:static}
+  #lamp{transform:translateX(-50%) scale(.72);transform-origin:top center}
+}
+@media (max-width:640px){
+  :root{--topbar:60px}
+  .brand-txt span{display:none}
+  .brand-txt b{font-size:12px;letter-spacing:.14em}
+  main{padding-left:14px;padding-right:14px}
+  .strip{justify-content:flex-start}
+  .hint p{font-size:12px}
+  #tooltip{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s !important;transition-duration:.001s !important}
+}
+</style>
+</head>
+<body data-wood="walnut">
+<noscript><p>書架 — this shelf is interactive and needs JavaScript.<br>Please enable it to browse the 37 volumes.</p></noscript>
+
+<div id="scene" aria-hidden="true">
+  <div class="wall"></div><div class="pool"></div>
+  <svg id="lamp" viewBox="0 0 120 150"><line class="cord" x1="60" y1="0" x2="60" y2="66"/><path class="shade" d="M34 96 Q60 58 86 96 L82 102 Q60 92 38 102 Z"/><circle class="bulb" cx="60" cy="103" r="9"/></svg>
+  <canvas id="dust"></canvas>
+  <div class="vignette"></div><div class="grain"></div>
+</div>
+
+<header id="topbar">
+  <div class="brand">
+    <span class="brand-mark">書</span>
+    <div class="brand-txt"><b>ART BOOK SHELF</b><span>全37冊 · 一つの棚 · one shelf</span></div>
+  </div>
+  <div class="search" id="searchWrap">
+    <span class="mag"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></span>
+    <input id="searchBox" type="text" placeholder="Find on shelf…  ( / )" autocomplete="off" aria-label="Search the shelf">
+    <span id="searchCount"></span>
+    <button id="searchClear" aria-label="Clear search">✕</button>
+  </div>
+  <button id="soundBtn" aria-pressed="true" aria-label="Mute sound" title="Sound on">
+    <svg id="sndOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>
+    <svg id="sndOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
+  </button>
+</header>
+
+<main id="mainEl">
+  <div class="shelf-zone">
+    <div class="hint" id="hint">
+      <b>PULL A SPINE · 背表紙を引く</b>
+      <p>Pick a spine — click any book to take it off the shelf: cover, catalog card &amp; ISBN. <em>背表紙をクリック。</em> <span id="hintLit"></span></p>
+    </div>
+    <div id="wrap">
+      <div id="inner">
+        <div id="row" role="list" aria-label="Art book shelf, 37 volumes"></div>
+        <div class="board"><span class="bracket l"></span><span class="bracket r"></span></div>
+        <div class="board-edge"></div>
+      </div>
+      <span id="swipeHint">SWIPE THE SHELF ⟶</span>
+    </div>
+  </div>
+</main>
+
+<div id="tooltip" role="presentation"></div>
+
+<footer id="consoleBar">
+  <div class="strip">
+    <div class="grp"><span class="grp-label">LIGHT<i>灯</i></span>
+      <div class="grp-row">
+        <label class="ctl"><span class="ctl-name">Warmth <output id="outWarm">3400K</output></span><input type="range" id="ctlWarm" min="2700" max="6500" step="50" value="3400"></label>
+        <label class="ctl"><span class="ctl-name">Brightness <output id="outBright">88%</output></span><input type="range" id="ctlBright" min="40" max="130" value="88"></label>
+      </div>
+    </div>
+    <div class="grp"><span class="grp-label">SHELF<i>棚</i></span>
+      <div class="grp-row">
+        <label class="ctl"><span class="ctl-name">Book scale <output id="outScale">100%</output></span><input type="range" id="ctlScale" min="70" max="130" value="100"></label>
+        <label class="ctl"><span class="ctl-name">Spacing <output id="outGap">3px</output></span><input type="range" id="ctlGap" min="0" max="10" value="3"></label>
+        <label class="ctl"><span class="ctl-name">Lean <output id="outLean">3°</output></span><input type="range" id="ctlLean" min="0" max="8" value="3"></label>
+        <label class="ctl"><span class="ctl-name">Wood</span><select id="ctlWood"><option value="walnut">Walnut 胡桃</option><option value="oak">Oak 樫</option><option value="ash">Ash 灰</option><option value="ink">Ink 墨</option></select></label>
+      </div>
+    </div>
+    <div class="grp"><span class="grp-label">VIEW<i>表示</i></span>
+      <div class="grp-row">
+        <label class="ctl"><span class="ctl-name">Fitting</span><select id="ctlFit"><option value="auto">Auto-fit</option><option value="fit">Always fit</option><option value="scroll">Scroll</option></select></label>
+        <label class="ctl"><span class="ctl-name">Order</span><select id="ctlSort"><option value="curated">As shelved</option><option value="title">Title A–Z</option><option value="height">Tallest first</option><option value="shuffled">Shuffled</option></select></label>
+        <label class="toggle"><input type="checkbox" id="ctlDust" checked><span class="track"></span>Dust 埃</label>
+      </div>
+    </div>
+    <div class="grp"><span class="grp-label">ACTIONS<i>操作</i></span>
+      <div class="grp-row">
+        <button class="btn" id="btnShuffle">Shuffle<i>乱</i></button>
+        <button class="btn" id="btnReset">Reset<i>戻</i></button>
+        <button class="btn primary" id="btnExport">Export catalog<i>書出</i></button>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div id="dialog" role="dialog" aria-modal="true" aria-labelledby="cardTitle" hidden>
+  <div id="scrim"></div>
+  <button id="btnClose" aria-label="Return to shelf">✕</button>
+  <div id="reading">
+    <div id="stage"><div id="tome"></div><div id="tomeShadow"></div></div>
+    <div id="card"></div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const dur=ms=>RM?0:ms;
+
+/* ================= CATALOG — 37 volumes ================= */
+/* isbn: verified string | null (not recorded → lookup links) ; noIsbn: true = event/studio edition, genuinely unassigned */
+const DATA=[
+{id:"bake-box",t:"Bakemonogatari Key Animation Note — Upper Box",jp:"化物語 原画ノート 上巻",by:"SHAFT",pub:"SHAFT",yr:"2009",fmt:"Boxed set · reproduction genga",ed:"Comiket release · printed slipcase with episode booklets",isbn:null,noIsbn:true,blurb:"The upper-half box of SHAFT's booth-exclusive key-animation notes for Bakemonogatari — reproduction genga with staff corrections, packed in its printed slipcase.",sp:{w:70,h:318,c:["#f4efe4","#ddd3bd"],ink:"#1d1a16",acc:"#c8354f",bands:[["top",10,"#c8354f"]],m:"genga"},cv:{c:["#f6f1e6","#e6ddc9"],ink:"#221e19",acc:"#c8354f",m:"crab",lay:"A",tag:"BOX · 上巻"}},
+{id:"bake-pro",t:"Bakemonogatari Key Animation Note — Prologue",jp:"化物語 原画ノート プロローグ",by:"SHAFT",pub:"SHAFT",yr:null,fmt:"Genga volume · prologue",ed:"Comiket release · prologue volume of the upper stack",isbn:null,noIsbn:true,blurb:"The prologue volume from the upper stack — opening-episode drawings where Watanabe's character acting and Shinbo's board philosophy first lock together.",sp:{w:30,h:300,c:["#efe9dc","#d9cfba"],ink:"#26221c",acc:"#8a8578",m:"genga"},cv:{c:["#f2ecdf","#ded4bf"],ink:"#26221c",acc:"#8a8578",m:"genga",lay:"A"}},
+{id:"bake-s1",t:"Bakemonogatari Key Animation Note — Silver Volume A",jp:"化物語 原画ノート 銀ノ巻 A",by:"SHAFT",pub:"SHAFT",yr:null,fmt:"Genga volume · silver cover",ed:"Episode genga · silver-cover event printing",isbn:null,noIsbn:true,blurb:"One of the silver-covered episode volumes stacked inside the upper box — exact episode titling varies by printing, so it is catalogued here by its cover.",sp:{w:28,h:300,c:["#d9dde2","#a6acb5"],ink:"#22262c",acc:"#5a626e",silver:true,m:"genga"},cv:{c:["#dde1e6","#aab0b9"],ink:"#22262c",acc:"#5a626e",m:"genga",lay:"A"}},
+{id:"bake-s2",t:"Bakemonogatari Key Animation Note — Silver Volume B",jp:"化物語 原画ノート 銀ノ巻 B",by:"SHAFT",pub:"SHAFT",yr:null,fmt:"Genga volume · silver cover",ed:"Episode genga · silver-cover event printing",isbn:null,noIsbn:true,blurb:"The companion silver volume — more episode genga from the same event run, its metallic cover catching the lamp differently from every other spine on this shelf.",sp:{w:28,h:300,c:["#d4d8de","#9ba1ab"],ink:"#22262c",acc:"#5a626e",silver:true,m:"genga"},cv:{c:["#d8dce2","#a0a6b0"],ink:"#22262c",acc:"#5a626e",m:"genga",lay:"A"}},
+{id:"kizu-note",t:"Kizumonogatari I: Tekketsu-hen — Key Animation Note",jp:"傷物語〈I 鉄血篇〉原画ノート",by:"SHAFT",pub:"SHAFT",yr:"2015",fmt:"Genga volume · film",ed:"Comiket 89 · SHAFT booth",isbn:null,noIsbn:true,blurb:"Genga from the first Kizumonogatari film — Oishi's brutal opening act reproduced line for line, sold at the SHAFT booth around the film's release.",sp:{w:36,h:306,c:["#f2efe9","#ddd6c6"],ink:"#1c1a17",acc:"#b3202e",m:"katana"},cv:{c:["#f4f1ea","#e0d9c8"],ink:"#1c1a17",acc:"#b3202e",m:"katana",lay:"A"}},
+{id:"nise-neko",t:"Nisemonogatari / Nekomonogatari (Kuro) Production Note",jp:"偽物語／猫物語(黑) プロダクションノート",by:"SHAFT",pub:"SHAFT",yr:null,fmt:"Boxed production materials",ed:"Joint production note · event edition",isbn:null,noIsbn:true,blurb:"A joint production note covering Nisemonogatari and the black cat arc — layout sheets, color scripts and setting scans in one heavy box.",sp:{w:64,h:312,c:["#221f26","#131118"],ink:"#e8e2d4",acc:"#d8a53f",bands:[["bottom",8,"#d8a53f"]],m:"cat"},cv:{c:["#26222c","#15121a"],ink:"#e8e2d4",acc:"#d8a53f",m:"cat",lay:"A",tag:"BOX SET"}},
+{id:"bake-char",t:"Bakemonogatari Production Note — Characters",jp:"化物語 プロダクションノート 設定",by:"SHAFT",pub:"SHAFT",yr:null,fmt:"Character-setting compilation",ed:"Studio edition · character sheets",isbn:null,noIsbn:true,blurb:"Character sheets and expression studies from the Bakemonogatari production — VOFAN-inspired designs translated into Watanabe's animation-ready line.",sp:{w:38,h:304,c:["#f4eee2","#e2d7c1"],ink:"#241f1a",acc:"#d84f7e",m:"genga"},cv:{c:["#f6f0e4","#e6dbc5"],ink:"#241f1a",acc:"#d84f7e",m:"genga",lay:"A"}},
+{id:"mono-pink",t:"Monogatari Illustration Works",jp:"物語シリーズ イラストレーションワークス",by:"SHAFT · various artists",pub:null,yr:null,fmt:"Illustration collection",ed:"The pink-spined illustration works volume",isbn:null,noIsbn:false,blurb:"The pink illustration collection for the series — promotional art, end-card illustrations and magazine pin-ups gathered in one volume.",sp:{w:36,h:308,c:["#e8558e","#bf2a64"],ink:"#fff4f8",acc:"#ffd7e6",m:"crab"},cv:{c:["#ec5f97","#c22c68"],ink:"#fff4f8",acc:"#ffd7e6",m:"crab",lay:"A"}},
+{id:"heroine5",t:"Monogatari Series Heroine Book 其ノ伍 — Senjougahara Hitagi",jp:"物語シリーズ ヒロイン本 其ノ伍 戦場ヶ原ひたぎ",by:"Nisio Isin · various artists",pub:"Kodansha",yr:null,fmt:"Softcover · heroine anthology",ed:"Kodansha BOX · heroine-by-heroine series",isbn:null,noIsbn:false,blurb:"The Hitagi entry in Kodansha's heroine anthology — new illustrations, staff interviews and a short Nisio Isin piece built around the crab girl.",sp:{w:22,h:252,c:["#7b4fa0","#573273"],ink:"#f2e9fa",acc:"#c9a6e8",m:"kanji",kanji:"伍"},cv:{c:["#8155a8","#5a3478"],ink:"#f2e9fa",acc:"#c9a6e8",m:"kanji",kanji:"伍",lay:"A"}},
+{id:"kzm",t:"KZM/●/JPN — Tatsuya Oishi Storyboards",jp:"KZM/●/JPN 大石達也 絵コンテ集",by:"Tatsuya Oishi",pub:"SHAFT",yr:null,fmt:"Storyboard collection",ed:"SHAFT Creator's Works 01 · event edition",isbn:null,noIsbn:true,blurb:"Oishi's storyboard work for Kizumonogatari, first in SHAFT's creator-works line — every cut of his famously dense paneling, printed at reading size.",sp:{w:40,h:310,c:["#191714","#0d0c0a"],ink:"#ece6da",acc:"#c8354f",m:"mono",latin:"KZM/●/JPN"},cv:{c:["#1c1a16","#0f0e0c"],ink:"#ece6da",acc:"#c8354f",m:"mono",lay:"B"}},
+{id:"mado-box",t:"Madoka Magica — Key Animation Note Vol. 1–6 Box",jp:"魔法少女まどか☆マギカ 原画ノート 1–6",by:"SHAFT",pub:"SHAFT",yr:"2012",fmt:"Boxed set · six genga volumes",ed:"Comiket 80–83 · six volumes in printed box",isbn:null,noIsbn:true,blurb:"The full six-volume run of booth-exclusive genga notes for the TV series — from Gekidan Inu Curry's witch barriers to the final bow draw, boxed as issued.",sp:{w:78,h:320,c:["#f5f0e6","#e0d6c2"],ink:"#241f1c",acc:"#d84f8e",bands:[["top",12,"#d84f8e"],["bottom",6,"#2a2430"]],m:"soulgem"},cv:{c:["#f7f2e8","#e4dac6"],ink:"#241f1c",acc:"#d84f8e",m:"soulgem",lay:"A",tag:"BOX · VOL 1–6"}},
+{id:"mado-prod",t:"Madoka Magica — Production Note (Box)",jp:"魔法少女まどか☆マギカ プロダクションノート",by:"SHAFT",pub:"SHAFT",yr:null,fmt:"Boxed production materials",ed:"Event edition · production documents",isbn:null,noIsbn:true,blurb:"Setting documents, color boards and episode production flow for the series that rewired the magical-girl genre — the dark companion box to the genga notes.",sp:{w:66,h:316,c:["#2a2430","#151119"],ink:"#efe7f0",acc:"#e86fae",m:"soulgem"},cv:{c:["#2e2735","#17131d"],ink:"#efe7f0",acc:"#e86fae",m:"soulgem",lay:"A",tag:"BOX SET"}},
+{id:"mado-extra",t:"Madoka Magica — Key Animation Note: Extra",jp:"魔法少女まどか☆マギカ 原画ノート extra",by:"SHAFT",pub:"SHAFT",yr:null,fmt:"Genga volume · supplement",ed:"Comiket · extra volume",isbn:null,noIsbn:true,blurb:"The supplemental genga volume — cuts that spilled past the six numbered books, including OP/ED sequences and revised takes.",sp:{w:30,h:300,c:["#f5f0e6","#e3dac7"],ink:"#241f1c",acc:"#d84f8e",m:"genga"},cv:{c:["#f7f2e8","#e6ddc9"],ink:"#241f1c",acc:"#d84f8e",m:"genga",lay:"A"}},
+{id:"lb-genga",t:"Look Back — Key Frame Arts (Genga-shū)",jp:"ルックバック 原画集 KEY FRAME ARTS",by:"Kiyotaka Oshiyama · Studio Durian",pub:null,yr:"2024",fmt:"Film key-animation collection",ed:"Key drawings from the 2024 film",isbn:null,noIsbn:false,blurb:"The key drawings behind the 58-minute film — Oshiyama's obsessive single-line acting preserved at full size, with the rain-soaked four-panel sequence in order.",sp:{w:34,h:302,c:["#f3f0e8","#ded9c9"],ink:"#20201c",acc:"#3f7d4e",m:"genga"},cv:{c:["#f5f2ea","#e2ddcd"],ink:"#20201c",acc:"#3f7d4e",m:"genga",lay:"A"}},
+{id:"lb-flip1",t:"Look Back — Flip Book Vol. 1",jp:"ルックバック パラパラ漫画 ①",by:"Tatsuki Fujimoto",pub:null,yr:"2024",fmt:"Flip book · theatrical bonus",ed:"Cinema giveaway · volume 1",isbn:null,noIsbn:true,blurb:"The first theatrical flip book — Fujimoto's four-panel rhythm becomes a literal thumb-cinema of the running scene.",sp:{w:13,h:118,c:["#f5f2ea","#e4e0d2"],ink:"#26241f",acc:"#3f7d4e",m:"flipbook",tiny:true},cv:{c:["#f5f2ea","#e4e0d2"],ink:"#26241f",acc:"#3f7d4e",m:"flipbook",lay:"C"}},
+{id:"lb-flip2",t:"Look Back — Flip Book Vol. 2 (Green)",jp:"ルックバック パラパラ漫画 ②",by:"Tatsuki Fujimoto",pub:null,yr:"2024",fmt:"Flip book · theatrical bonus",ed:"Cinema giveaway · green variant",isbn:null,noIsbn:true,blurb:"The green second flip book distributed at theaters — a companion animation loop to volume one.",sp:{w:13,h:118,c:["#4e7d52","#31543a"],ink:"#eef4ea",acc:"#cfe3c8",m:"flipbook",tiny:true},cv:{c:["#548558","#33573a"],ink:"#eef4ea",acc:"#cfe3c8",m:"flipbook",lay:"C"}},
+{id:"gw-flcl",t:"Groundwork of FLCL",jp:"フリクリ原画集 GROUNDWORK OF FLCL",by:"Gainax · Kazuya Tsurumaki",pub:"Gainax",yr:null,fmt:"Layout & genga sheets",ed:"Gainax groundwork series · studio edition",isbn:null,noIsbn:true,blurb:"Gainax's groundwork line applied to FLCL's six OVAs — layout and genga sheets from the most kinetic production in the studio's history.",sp:{w:40,h:306,c:["#efece2","#d8d3c2"],ink:"#1e1c18",acc:"#2456c8",m:"bass"},cv:{c:["#f1eee4","#dcd7c6"],ink:"#1e1c18",acc:"#2456c8",m:"bass",lay:"A"}},
+{id:"flcl-arch",t:"FLCL Archives",jp:"フリクリ アーカイブ",by:"Gainax · Production I.G",pub:null,yr:null,fmt:"Series art archive",ed:"Complete original-OVA art archive",isbn:null,noIsbn:false,blurb:"Promotional art, setting scans and staff commentary across the original OVA run — the red-logo archive that sits beside the groundwork sheets.",sp:{w:44,h:310,c:["#1c1c22","#0f0f15"],ink:"#f0ede4",acc:"#e0402e",m:"bass",latin:"FLCL ARCHIVES"},cv:{c:["#202027","#111117"],ink:"#f0ede4",acc:"#e0402e",m:"bass",lay:"B"}},
+{id:"angel-egg",t:"The Art of Angel's Egg",jp:"天使のたまご 画集",by:"Mamoru Oshii · Yoshitaka Amano",pub:null,yr:null,fmt:"Film art collection",ed:"Art of the 1985 film",isbn:null,noIsbn:false,blurb:"Amano's designs for Oshii's near-wordless fable — the egg, the fish shadows and the drowned city, reproduced with the film's sepia restraint.",sp:{w:42,h:312,c:["#1d2130","#111320"],ink:"#e9e2cf",acc:"#c9b06a",m:"egg"},cv:{c:["#222637","#12141f"],ink:"#e9e2cf",acc:"#c9b06a",m:"egg",lay:"A"}},
+{id:"abyss",t:"Made in Abyss — Official Art Works (doorbeetle)",jp:"メイドインアビス 公式画集 doorbeetle",by:"Akihito Tsukushi",pub:"Takeshobo",yr:"2022",fmt:"Official art collection",ed:"Takeshobo · doorbeetle",isbn:null,noIsbn:false,blurb:"Tsukushi's dense world-building for the Abyss — relic sketches, creature anatomy and layer color scripts from both the series and the films.",sp:{w:36,h:304,c:["#c9a86a","#a3814a"],ink:"#33261a",acc:"#6e4f2e",m:"abyss"},cv:{c:["#cfad6f","#a8854c"],ink:"#33261a",acc:"#6e4f2e",m:"abyss",lay:"A"}},
+{id:"ruri",t:"Ruri Rocks — Setting Materials",jp:"瑠璃の宝石 設定資料集",by:"Studio Bind",pub:null,yr:"2025",fmt:"Setting-materials collection",ed:"Studio setting-materials release",isbn:null,noIsbn:true,blurb:"Mineral-obsessed setting documents from the geology anime — every gemstone drawn with actual crystallography, plus character and prop boards.",sp:{w:30,h:296,c:["#2e7d86","#1c5560"],ink:"#e8f4f4",acc:"#9fd8d8",m:"gem"},cv:{c:["#328590","#1d5a63"],ink:"#e8f4f4",acc:"#9fd8d8",m:"gem",lay:"A"}},
+{id:"gits-exh",t:"The Ghost in the Shell — Masamune Shirow Exhibition Catalogue",jp:"攻殻機動隊 士郎正宗の世界展 図録",by:"Masamune Shirow",pub:"Kodansha",yr:"2024",fmt:"Exhibition catalogue",ed:"Kodansha · 2024 retrospective · the yellow one",isbn:null,noIsbn:false,blurb:"The yellow catalogue from the 2024 Shirow retrospective — original manga pages, marginalia and cyberbrain hardware sketches spanning decades of Section 9.",sp:{w:48,h:314,c:["#f2d43d","#d3b41e"],ink:"#191612",acc:"#191612",m:"shell"},cv:{c:["#f5d840","#d8b820"],ink:"#191612",acc:"#191612",m:"shell",lay:"A"}},
+{id:"yuasa",t:"Masaaki Yuasa — Sketchbook for Animation Projects",jp:"湯浅政明 アニメーション企画スケッチブック",by:"Masaaki Yuasa",pub:"PIE International",yr:null,fmt:"Project sketchbook",ed:"PIE International · development sketches",isbn:null,noIsbn:false,blurb:"Yuasa's development doodles from Mind Game to Keep Your Hands Off Eizouken! — elastic bodies and impossible cameras, straight from the pitch notebooks.",sp:{w:38,h:308,c:["#f4f1e8","#e0dbcb"],ink:"#23201b",acc:"#e0662e",m:"sketch"},cv:{c:["#f6f3ea","#e4dfd0"],ink:"#23201b",acc:"#e0662e",m:"sketch",lay:"A"}},
+{id:"akira",t:"AKIRA CLUB",jp:"アキラ・クラブ 大友克洋",by:"Katsuhiro Otomo",pub:"Kodansha",yr:"1995",fmt:"Hardcover · scrapbook",ed:"Kodansha · Otomo's own AKIRA scrapbook",isbn:"978-4-06-324313-9",noIsbn:false,blurb:"Otomo's own scrapbook of AKIRA — covers, color pages, rejected designs and the poster art, annotated by the man who drew Neo-Tokyo into existence.",sp:{w:46,h:316,c:["#c8352e","#9c241e"],ink:"#f6efe2",acc:"#f2d43d",bands:[["bottom",9,"#171210"]],m:"capsule",latin:"AKIRA CLUB"},cv:{c:["#cf3a32","#a02620"],ink:"#f6efe2",acc:"#f2d43d",m:"capsule",lay:"B"}},
+{id:"abe-lain",t:"Yoshitoshi ABe — lain Illustrations (ab# rebuild)",jp:"安倍吉俊 lain イラストレーションズ",by:"Yoshitoshi ABe",pub:"Sony Magazines",yr:"2000",fmt:"Illustration collection",ed:"ab# rebuild an omnipresence in wired",isbn:null,noIsbn:false,blurb:"ABe's serial experiments lain collection — the wired rendered in rust and static, with his doujin-adjacent texture work at full bleed.",sp:{w:40,h:310,c:["#15161a","#0b0c10"],ink:"#e6e9ec",acc:"#59c2d6",m:"wires",latin:"ab# rebuild — lain"},cv:{c:["#191b20","#0d0e12"],ink:"#e6e9ec",acc:"#59c2d6",m:"wires",lay:"B"}},
+{id:"mikimoto",t:"Haruhiko Mikimoto Illustrations",jp:"美樹本晴彦 イラストレーションズ",by:"Haruhiko Mikimoto",pub:null,yr:null,fmt:"Illustration collection",ed:"Character-design illustration collection",isbn:null,noIsbn:false,blurb:"The soft-watercolor line behind Macross and Gunbuster — Minmay-era idols and mecha girls from the man who defined the 80s anime face.",sp:{w:38,h:308,c:["#f3efe6","#ddd6c4"],ink:"#2a2620",acc:"#4a6fa8",m:"wings"},cv:{c:["#f5f1e8","#e2dccb"],ink:"#2a2620",acc:"#4a6fa8",m:"wings",lay:"A"}},
+{id:"mushishi",t:"Mushishi — Yuki Urushibara Art Book",jp:"漆原友紀画集 蟲師",by:"Yuki Urushibara",pub:"Kodansha",yr:null,fmt:"Series art book",ed:"Kodansha · Mushishi collection",isbn:null,noIsbn:false,blurb:"Urushibara's green silence — mushi forms, landscape studies and cover paintings from the wandering healer's road, gathered with the chapter color pages.",sp:{w:42,h:310,c:["#2e4a34","#1b3122"],ink:"#e6efe2",acc:"#9fc79a",m:"spiral"},cv:{c:["#33513a","#1d3323"],ink:"#e6efe2",acc:"#9fc79a",m:"spiral",lay:"A"}},
+{id:"amano-d",t:"Yoshitaka Amano — Vampire Hunter D: 43 Years of Illustrations",jp:"天野喜孝 吸血鬼ハンターD 43年の軌跡",by:"Yoshitaka Amano",pub:null,yr:null,fmt:"Anniversary illustration collection",ed:"43 years of D illustrations",isbn:null,noIsbn:false,blurb:"Every era of Amano's D — from the 1983 novel plates to the present, the pale hunter dissolving into gold leaf and ink across four decades.",sp:{w:58,h:318,c:["#141210","#090807"],ink:"#e8d9a8",acc:"#d8b04a",foil:true,m:"flourish",latin:"VAMPIRE HUNTER D"},cv:{c:["#181512","#0b0a09"],ink:"#e8d9a8",acc:"#d8b04a",m:"flourish",lay:"A"}},
+{id:"witch-hat",t:"The Art of Witch Hat Atelier",jp:"とんがり帽子のアトリエ 画集",by:"Kamome Shirahama",pub:"Kodansha",yr:null,fmt:"Series art book",ed:"Kodansha · series art book",isbn:null,noIsbn:false,blurb:"Shirahama's engraved line at its finest — glyph circles, atelier interiors and cover art from the manga that draws magic like a printing press.",sp:{w:40,h:308,c:["#f2ecdd","#ddd2b9"],ink:"#241f18",acc:"#c9a23f",m:"hat"},cv:{c:["#f4eedf","#e0d6bf"],ink:"#241f18",acc:"#c9a23f",m:"hat",lay:"A"}},
+{id:"mud",t:"Mud and Sludge — Q Hayashida Art Book",jp:"林田球画集 MUD AND SLUDGE",by:"Q Hayashida",pub:"Shogakukan",yr:null,fmt:"Art collection",ed:"Dorohedoro & beyond",isbn:null,noIsbn:false,blurb:"Hayashida's grime in high fidelity — Dorohedoro's masks, smoke and crosshatched rot, plus Dai Dark sketches, all in her unmistakable ballpoint grit.",sp:{w:44,h:312,c:["#3a2e26","#221a14"],ink:"#e8ddc8",acc:"#a8683a",m:"sludge",latin:"MUD AND SLUDGE"},cv:{c:["#40332a","#241c16"],ink:"#e8ddc8",acc:"#a8683a",m:"sludge",lay:"B"}},
+{id:"nana",t:"NANA — 1st Illustrations",jp:"NANA 1st ILLUSTRATIONS 矢沢あい",by:"Ai Yazawa",pub:"Shueisha",yr:"2004",fmt:"Illustration collection",ed:"Shueisha · first NANA collection",isbn:"978-4-08-855106-7",noIsbn:false,blurb:"Yazawa's punk couture for NANA — Vivienne Westwood silhouettes, Blast posters and the two Nanas in full fashion-plate color.",sp:{w:34,h:302,c:["#1a1a1e","#0e0e12"],ink:"#f0e8e4",acc:"#e0405e",m:"pin",latin:"NANA 1st ILLUSTRATIONS"},cv:{c:["#1e1e23","#101014"],ink:"#f0e8e4",acc:"#e0405e",m:"pin",lay:"B"}},
+{id:"akasaka",t:"Aka Akasaka — 1st Illustration Book",jp:"赤坂アカ 初画集",by:"Aka Akasaka",pub:"Shueisha",yr:null,fmt:"First illustration collection",ed:"First collected illustrations",isbn:null,noIsbn:false,blurb:"Akasaka's first collected illustrations — Kaguya-sama's chess-board romance and his IA character designs in crisp digital color.",sp:{w:32,h:300,c:["#f4f0e8","#e2dac9"],ink:"#241f1c",acc:"#c8354f",m:"heart"},cv:{c:["#f6f2ea","#e6dfd0"],ink:"#241f1c",acc:"#c8354f",m:"heart",lay:"A"}},
+{id:"sadamoto",t:"Der Mond — The Art of Yoshiyuki Sadamoto",jp:"貞本義行画集 DER MOND",by:"Yoshiyuki Sadamoto",pub:"Viz Media",yr:"2006",fmt:"Hardcover · art collection",ed:"Viz Media English edition",isbn:"978-1-4215-0236-6",noIsbn:false,blurb:"Sadamoto's moon — Evangelion and Nadia character work, FLCL designs and the lunar paintings that name the book, in the Viz hardcover.",sp:{w:40,h:310,c:["#1d2a4a","#101a32"],ink:"#e8ecf4",acc:"#c9d4e8",m:"moon",latin:"DER MOND"},cv:{c:["#223052","#121c34"],ink:"#e8ecf4",acc:"#c9d4e8",m:"moon",lay:"B"}},
+{id:"femme",t:"femme fatale — The Art of Shuzo Oshimi",jp:"押見修造画集 femme fatale",by:"Shuzo Oshimi",pub:"Shogakukan",yr:null,fmt:"Art collection",ed:"Shogakukan · art collection",isbn:null,noIsbn:false,blurb:"Oshimi's uneasy beauties — Flowers of Evil and Blood on the Tracks covers alongside the girl studies that give the collection its name.",sp:{w:36,h:304,c:["#f0e8e2","#d8cabf"],ink:"#2a2020",acc:"#b32040",m:"lips",latin:"femme fatale"},cv:{c:["#f2eae4","#ddd0c6"],ink:"#2a2020",acc:"#b32040",m:"lips",lay:"B"}},
+{id:"gits-anniv",t:"Ghost in the Shell — Anniversary Book (pale yellow)",jp:"攻殻機動隊 アニバーサリーブック",by:"Masamune Shirow · Production I.G",pub:null,yr:null,fmt:"Anniversary volume",ed:"The pale-yellow anniversary edition — separate from the exhibition catalogue",isbn:null,noIsbn:false,blurb:"The pale-yellow anniversary volume — franchise milestones from the 1989 manga through SAC and the films, distinct from the bright-yellow exhibition catalogue elsewhere on this shelf.",sp:{w:40,h:308,c:["#efe2a8","#d8ca8a"],ink:"#26221a",acc:"#8a7a3a",m:"shell"},cv:{c:["#f2e5ac","#dccf8e"],ink:"#26221a",acc:"#8a7a3a",m:"shell",lay:"A"}},
+{id:"frieren1",t:"Frieren: Auf Wiedersehen — Vol. 1",jp:"葬送のフリーレン Auf Wiedersehen ①",by:"Madhouse",pub:null,yr:null,fmt:"Anime key-animation collection",ed:"Auf Wiedersehen · volume 1",isbn:null,noIsbn:false,blurb:"The first Auf Wiedersehen volume — Madhouse's restrained genga for the funeral journey, where a single held pose carries ten years of elf time.",sp:{w:36,h:306,c:["#f2efe6","#dcd7c5"],ink:"#26241e",acc:"#4a7d5e",bands:[["bottom",7,"#4a7d5e"]],m:"elf"},cv:{c:["#f4f1e8","#e0dccb"],ink:"#26241e",acc:"#4a7d5e",m:"elf",lay:"A"}},
+{id:"frieren2",t:"Frieren: Auf Wiedersehen — Vol. 2",jp:"葬送のフリーレン Auf Wiedersehen ②",by:"Madhouse",pub:null,yr:null,fmt:"Anime key-animation collection",ed:"Auf Wiedersehen · volume 2",isbn:null,noIsbn:false,blurb:"The second volume — the northern lands and the first-class mage trials, with the effect animation that makes Frieren's magic feel like weather.",sp:{w:36,h:306,c:["#f2efe6","#dcd7c5"],ink:"#26241e",acc:"#c9a23f",bands:[["bottom",7,"#c9a23f"]],m:"elf"},cv:{c:["#f4f1e8","#e0dccb"],ink:"#26241e",acc:"#c9a23f",m:"elf",lay:"A"}}
+];
+const BYID=Object.fromEntries(DATA.map(b=>[b.id,b]));
+const PUBMARK={"Kodansha":"講談社","Shueisha":"集英社","Shogakukan":"小学館","Takeshobo":"竹書房","PIE International":"PIE","Viz Media":"VIZ","SHAFT":"SHAFT","Gainax":"GAINAX","Sony Magazines":"SM"};
+const mark=p=>PUBMARK[p]||"●";
+
+/* ================= MOTIFS ================= */
+const S=(inner,vb="0 0 100 100")=>`<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const MOTIFS={
+genga:()=>S(`<rect x="20" y="12" width="60" height="70" rx="2"/><path d="M28 32 C40 22 55 42 72 30"/><path d="M28 50 H72" stroke-dasharray="4 4" opacity=".6"/><circle cx="35" cy="76" r="2.5" fill="currentColor" stroke="none"/><circle cx="50" cy="76" r="2.5" fill="currentColor" stroke="none"/><circle cx="65" cy="76" r="2.5" fill="currentColor" stroke="none"/>`),
+crab:()=>S(`<ellipse cx="50" cy="56" rx="16" ry="11"/><circle cx="29" cy="38" r="6"/><circle cx="71" cy="38" r="6"/><path d="M35 48 L29 44 M65 48 L71 44 M34 58 L20 54 M34 64 L22 68 M66 58 L80 54 M66 64 L78 68"/><circle cx="45" cy="52" r="1.6" fill="currentColor" stroke="none"/><circle cx="55" cy="52" r="1.6" fill="currentColor" stroke="none"/>`),
+katana:()=>S(`<path d="M20 84 L78 22"/><circle cx="66" cy="34" r="5"/><path d="M24 78 l6 6 M30 72 l6 6 M36 66 l6 6" opacity=".7"/><path d="M26 80 L80 26" opacity=".35"/>`),
+cat:()=>S(`<path d="M32 72 Q30 42 42 35 L37 20 L48 31 Q50 30 52 31 L63 20 L58 35 Q70 42 68 72 Z" fill="currentColor" stroke="none" opacity=".92"/><path d="M68 66 Q84 62 79 47"/><circle cx="44" cy="48" r="1.8" fill="#000" stroke="none" opacity=".5"/><circle cx="56" cy="48" r="1.8" fill="#000" stroke="none" opacity=".5"/>`),
+soulgem:()=>S(`<path d="M50 16 L72 42 L62 80 L38 80 L28 42 Z"/><path d="M50 16 L50 80 M28 42 L72 42" opacity=".45"/><ellipse cx="50" cy="48" rx="10" ry="13" fill="currentColor" stroke="none" opacity=".3"/>`),
+kanji:(b)=>S(`<text x="50" y="66" font-size="58" text-anchor="middle" fill="currentColor" stroke="none" font-family="Shippori Mincho,serif" font-weight="800">${b.cv.kanji||b.sp.kanji||"伍"}</text>`),
+mono:()=>S(`<circle cx="50" cy="46" r="15" fill="currentColor" stroke="none"/><path d="M20 82 L80 20" opacity=".8"/><path d="M30 88 L88 30" opacity=".4"/>`),
+flipbook:()=>S(`<rect x="20" y="32" width="28" height="42" rx="2"/><rect x="28" y="27" width="28" height="42" rx="2"/><rect x="36" y="22" width="28" height="42" rx="2"/><path d="M74 30 Q88 46 74 64"/><path d="M70 58 L74 64 L80 60"/>`),
+bass:()=>S(`<path d="M32 76 Q20 64 33 55 Q29 44 42 44 Q53 44 50 56 Q61 59 55 71 Q46 82 32 76 Z" fill="currentColor" stroke="none" opacity=".92"/><path d="M48 50 L80 16"/><rect x="76" y="8" width="9" height="11" rx="2" fill="currentColor" stroke="none"/><path d="M52 52 L82 20" opacity=".4"/>`),
+abyss:()=>S(`<circle cx="50" cy="50" r="34" stroke-dasharray="5 4"/><circle cx="50" cy="50" r="25" stroke-dasharray="5 4" opacity=".8"/><circle cx="50" cy="50" r="16" stroke-dasharray="4 4" opacity=".6"/><circle cx="50" cy="50" r="7" opacity=".9"/><circle cx="50" cy="50" r="2.5" fill="currentColor" stroke="none"/>`),
+gem:()=>S(`<path d="M50 18 L70 40 L50 82 L30 40 Z"/><path d="M30 40 H70 M50 18 L50 82" opacity=".5"/><path d="M50 18 L70 40 L50 82 L30 40 Z" fill="currentColor" stroke="none" opacity=".18"/><path d="M20 66 L27 74 L20 84 L14 74 Z" opacity=".7"/><path d="M80 60 L86 67 L80 76 L74 67 Z" opacity=".7"/>`),
+shell:()=>S(`<circle cx="50" cy="50" r="31"/><path d="M37 54 Q37 35 50 35 Q63 35 63 54"/><path d="M33 66 Q50 58 67 66"/><path d="M50 15 V22 M50 78 V85 M15 50 H22 M78 50 H85" opacity=".6"/><circle cx="44" cy="48" r="1.7" fill="currentColor" stroke="none"/><circle cx="56" cy="48" r="1.7" fill="currentColor" stroke="none"/>`),
+sketch:()=>S(`<path d="M18 62 Q34 18 50 50 Q66 82 82 34"/><path d="M22 76 Q50 60 78 74" opacity=".6"/><circle cx="66" cy="26" r="9" stroke-dasharray="3 4" opacity=".8"/><path d="M26 30 q8 -10 16 0" opacity=".5"/>`),
+capsule:()=>S(`<g transform="rotate(-24 50 50)"><rect x="26" y="42" width="48" height="17" rx="8.5"/><path d="M50 42 h15.5 a8.5 8.5 0 0 1 0 17 H50 Z" fill="currentColor" stroke="none"/><path d="M50 42 V59"/></g><path d="M14 30 H34 M10 40 H26 M16 20 H30" opacity=".55"/>`),
+wires:()=>S(`<path d="M14 26 H86 M14 40 H86 M14 54 H86 M14 68 H86 M14 82 H86" opacity=".45"/><path d="M22 82 L82 22"/><circle cx="38" cy="66" r="3.5" fill="currentColor" stroke="none"/><circle cx="62" cy="42" r="3.5" fill="currentColor" stroke="none"/><circle cx="50" cy="54" r="6"/>`),
+wings:()=>S(`<path d="M30 74 Q34 44 62 26"/><path d="M34 74 Q46 52 74 40" opacity=".75"/><path d="M40 76 Q58 62 82 58" opacity=".5"/><path d="M28 78 L36 70" opacity=".8"/><circle cx="66" cy="22" r="2.5" fill="currentColor" stroke="none"/>`),
+spiral:()=>S(`<path d="M54 50 a4 4 0 1 0 -8 0 a8 8 0 1 0 16 0 a14 14 0 1 0 -28 0 a22 22 0 1 0 44 0"/><path d="M74 30 q6 -8 12 -6 M20 74 q-8 2 -10 8" opacity=".6"/>`),
+flourish:()=>S(`<path d="M50 16 C24 30 24 62 50 84 C76 62 76 30 50 16 Z"/><path d="M50 28 C36 38 36 58 50 70 C64 58 64 38 50 28 Z" opacity=".55"/><path d="M50 44 L56 52 L50 60 L44 52 Z" fill="currentColor" stroke="none"/><circle cx="50" cy="10" r="2" fill="currentColor" stroke="none"/><circle cx="50" cy="90" r="2" fill="currentColor" stroke="none"/>`),
+hat:()=>S(`<path d="M50 14 L70 60 Q50 70 30 60 Z" fill="currentColor" stroke="none" opacity=".9"/><ellipse cx="50" cy="63" rx="27" ry="7"/><path d="M36 52 Q50 60 64 52" stroke="#000" opacity=".25"/><path d="M78 26 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="currentColor" stroke="none" opacity=".8"/><circle cx="22" cy="30" r="2" fill="currentColor" stroke="none"/>`),
+sludge:()=>S(`<path d="M28 60 Q19 44 36 40 Q34 26 50 30 Q66 21 68 40 Q84 44 74 60 Q79 74 60 72 Q50 82 40 72 Q23 76 28 60 Z" fill="currentColor" stroke="none" opacity=".85"/><path d="M38 78 v8 M56 80 v10 M66 74 v7" opacity=".7"/><circle cx="22" cy="30" r="2.5" fill="currentColor" stroke="none"/><circle cx="80" cy="28" r="2" fill="currentColor" stroke="none"/>`),
+pin:()=>S(`<path d="M30 72 L62 40"/><circle cx="67" cy="35" r="7"/><path d="M26 78 Q20 70 28 66 L34 70"/><path d="M76 62 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5 Z" fill="currentColor" stroke="none"/>`),
+heart:()=>S(`<path d="M50 76 C28 60 24 38 38 32 Q48 28 50 40 Q52 28 62 32 C76 38 72 60 50 76 Z"/><path d="M18 24 L82 68" opacity=".6"/><path d="M82 68 l-8 -1 M82 68 l-2 -7" opacity=".6"/>`),
+moon:()=>S(`<circle cx="50" cy="48" r="26"/><circle cx="42" cy="42" r="5" opacity=".55"/><circle cx="58" cy="54" r="4" opacity=".55"/><circle cx="48" cy="59" r="3" opacity=".45"/><path d="M62 26 A26 26 0 0 1 62 70" fill="currentColor" stroke="none" opacity=".2"/><path d="M16 84 H84" opacity=".4"/>`),
+lips:()=>S(`<path d="M28 52 Q40 42 50 48 Q60 42 72 52 Q60 64 50 62 Q40 64 28 52 Z" fill="currentColor" stroke="none" opacity=".85"/><path d="M36 30 Q50 22 64 30"/><path d="M40 27 l-2 -5 M50 25 v-5 M60 27 l2 -5" opacity=".6"/>`),
+egg:()=>S(`<ellipse cx="50" cy="52" rx="20" ry="26"/><path d="M42 56 Q46 44 56 46 Q60 52 54 58 Q48 62 42 56" opacity=".6"/><path d="M50 12 v6 M28 20 l4 4 M72 20 l-4 4" opacity=".5"/>`),
+elf:()=>S(`<path d="M36 82 L60 24"/><circle cx="62" cy="19" r="5"/><circle cx="44" cy="60" r="4" fill="currentColor" stroke="none" opacity=".7"/><circle cx="52" cy="64" r="4" fill="currentColor" stroke="none" opacity=".7"/><circle cx="48" cy="71" r="4" fill="currentColor" stroke="none" opacity=".7"/><circle cx="40" cy="67" r="4" fill="currentColor" stroke="none" opacity=".7"/><path d="M76 44 v8 M72 48 h8 M22 34 v6 M19 37 h6" opacity=".6"/>`)
+};
+const motif=(m,b)=>(MOTIFS[m]||MOTIFS.genga)(b);
+
+/* ================= SPINE & COVER BUILDERS ================= */
+function spineBG(sp){
+  const layers=[];
+  (sp.bands||[]).forEach(([pos,size,col])=>{
+    layers.push(pos==="top"
+      ?`linear-gradient(180deg, ${col} 0 ${size}px, transparent ${size}px)`
+      :`linear-gradient(0deg, ${col} 0 ${size}px, transparent ${size}px)`);
+  });
+  if(sp.silver)layers.push(`linear-gradient(105deg, transparent 30%, rgba(255,255,255,.5) 45%, transparent 60%)`);
+  layers.push(`linear-gradient(90deg, rgba(0,0,0,.34) 0%, rgba(255,255,255,.17) 18%, rgba(255,255,255,.05) 46%, rgba(0,0,0,.3) 100%)`);
+  layers.push(`linear-gradient(180deg, ${sp.c[0]}, ${sp.c[1]})`);
+  return layers.join(",");
+}
+function spineCore(b){
+  const sp=b.sp, fs=Math.max(9,Math.min(13,sp.w*.4));
+  const title=sp.latin||b.jp;
+  return `<span class="spine-core" style="background:${spineBG(sp)}">
+    <span class="spine-orn" style="color:${sp.acc}">${motif(sp.m,b)}</span>
+    <span class="spine-title${sp.latin?" latin":""}${sp.foil?" foil":""}" style="font-size:${fs}px;color:${sp.ink}">${title}</span>
+    <span class="spine-foot" style="color:${sp.ink}">${mark(b.pub)}</span>
+  </span>`;
+}
+function coverHTML(b){
+  const cv=b.cv;
+  return `<div class="cover-art cv-${cv.lay}" style="background:linear-gradient(160deg,${cv.c[0]},${cv.c[1]});color:${cv.ink};--cacc:${cv.acc}">
+    <span class="cv-frame"></span>
+    <span class="cv-motif">${motif(cv.m,b)}</span>
+    <div class="cv-en">${b.t}</div>
+    <div class="cv-jp">${b.jp}</div>
+    <div class="cv-by">${b.by}</div>
+    <div class="cv-pub">${mark(b.pub)}</div>
+    ${cv.tag?`<span class="cv-tag">${cv.tag}</span>`:""}
+  </div>`;
+}
+function cardHTML(b,idx){
+  const n=String(idx+1).padStart(3,"0");
+  const meta=[["Creator",b.by]];
+  if(b.pub)meta.push(["Publisher",b.pub]);
+  if(b.yr)meta.push(["Year",b.yr]);
+  meta.push(["Format",b.fmt],["Edition",b.ed],["Shelf spine",`≈ ${b.sp.w} mm · slot ${idx+1} of ${S.order.length}`]);
+  let isbnBlock;
+  if(b.isbn){
+    isbnBlock=`<div class="c-meta" style="border:0;padding:0;margin:0 0 4px"><dt>ISBN-13</dt><dd></dd></div>
+      <div class="isbn-val">${b.isbn}<button class="copybtn" data-act="copy" aria-label="Copy ISBN" title="Copy ISBN">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>`;
+  }else if(b.noIsbn){
+    isbnBlock=`<span class="chip warn">◈ EVENT / STUDIO EDITION — NO ISBN ASSIGNED</span>
+      <p class="lookup">Booth and theatrical releases are catalogued by edition note instead of ISBN.</p>`;
+  }else{
+    const q=encodeURIComponent(b.t+" "+b.by), jq=encodeURIComponent(b.jp);
+    isbnBlock=`<span class="chip mute">ISBN NOT RECORDED FOR THIS PRESSING</span>
+      <p class="lookup">Verify the edition: <a href="https://openlibrary.org/search?q=${q}" target="_blank" rel="noopener">Open Library ↗</a>·
+      <a href="https://ndlsearch.ndl.go.jp/search?cs=bib&keyword=${jq}" target="_blank" rel="noopener">NDL Search ↗</a></p>`;
+  }
+  return `<div class="c-eyebrow">CATALOG CARD · 書誌<span>Nº ${n} / ${S.order.length}</span></div>
+    <h2 class="c-title" id="cardTitle">${b.t}</h2>
+    <p class="c-jp">${b.jp}</p>
+    <dl class="c-meta">${meta.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
+    <div class="c-isbn">${isbnBlock}</div>
+    <p class="c-blurb">${b.blurb}</p>
+    <div class="c-foot">
+      <button class="btn" data-act="prev" aria-label="Previous book">‹ Prev</button>
+      <button class="btn" data-act="next" aria-label="Next book">Next ›</button>
+      <button class="btn primary" data-act="return">⟲ Return to shelf</button>
+      <span class="c-keys">← → browse<br>esc return</span>
+    </div>`;
+}
+
+/* ================= STATE ================= */
+const KEY="artbookshelf.v1";
+const DEFAULTS={warm:3400,bright:88,scale:100,gap:3,lean:3,wood:"walnut",fit:"auto",sort:"curated",dust:!RM};
+let S={set:{...DEFAULTS},sound:true,pulled:[],order:DATA.map(b=>b.id)};
+try{
+  const raw=localStorage.getItem(KEY);
+  if(raw){const p=JSON.parse(raw);
+    if(p.set)S.set={...DEFAULTS,...p.set};
+    if(typeof p.sound==="boolean")S.sound=p.sound;
+    if(Array.isArray(p.pulled))S.pulled=p.pulled.filter(id=>BYID[id]);
+    if(Array.isArray(p.order)&&p.order.length===DATA.length&&p.order.every(id=>BYID[id]))S.order=p.order;
+  }
+}catch(e){}
+let saveT;
+function persist(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
+
+/* ================= AUDIO ================= */
+let actx=null,master=null,nbuf=null;
+function ensureAudio(){
+  if(!S.sound)return null;
+  if(!actx){
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return null;
+    actx=new AC();master=actx.createGain();master.gain.value=.5;master.connect(actx.destination);
+    nbuf=actx.createBuffer(1,actx.sampleRate,actx.sampleRate);
+    const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  }
+  if(actx.state==="suspended")actx.resume();
+  return actx;
+}
+function noise(t0,d,f0,f1,peak,type="bandpass"){
+  const src=actx.createBufferSource();src.buffer=nbuf;src.loop=true;
+  const flt=actx.createBiquadFilter();flt.type=type;flt.frequency.setValueAtTime(f0,t0);
+  if(f1!==f0)flt.frequency.exponentialRampToValueAtTime(f1,t0+d);
+  const g=actx.createGain();g.gain.setValueAtTime(.0001,t0);
+  g.gain.linearRampToValueAtTime(peak,t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+  src.connect(flt).connect(g).connect(master);src.start(t0);src.stop(t0+d+.05);
+}
+function thump(t0,f,peak,d){
+  const o=actx.createOscillator();o.type="sine";o.frequency.setValueAtTime(f,t0);
+  o.frequency.exponentialRampToValueAtTime(f*.55,t0+d);
+  const g=actx.createGain();g.gain.setValueAtTime(.0001,t0);
+  g.gain.linearRampToValueAtTime(peak,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+  o.connect(g).connect(master);o.start(t0);o.stop(t0+d+.05);
+}
+const snd={
+  pull(){if(!ensureAudio())return;const t=actx.currentTime;noise(t,.22,1100,320,.2);thump(t+.09,85,.3,.18)},
+  back(){if(!ensureAudio())return;const t=actx.currentTime;thump(t,65,.28,.16);noise(t,.07,1800,1800,.1,"highpass")},
+  flip(){if(!ensureAudio())return;const t=actx.currentTime;[[0,.14],[.05,.1],[.11,.07]].forEach(([o,p])=>noise(t+o,.05,2200,2200,p,"highpass"))},
+  tick(){if(!ensureAudio())return;noise(actx.currentTime,.03,3000,3000,.08,"highpass")},
+  riffle(){if(!ensureAudio())return;const t=actx.currentTime;for(let i=0;i<6;i++)noise(t+i*.045,.04,2600-i*200,2600-i*200,.1*(1-i/8),"highpass")}
+};
+function setSound(on){
+  S.sound=on;$("soundBtn").setAttribute("aria-pressed",on);
+  $("soundBtn").setAttribute("aria-label",on?"Mute sound":"Unmute sound");
+  $("soundBtn").title=on?"Sound on":"Sound off";
+  $("sndOn").style.display=on?"":"none";$("sndOff").style.display=on?"none":"";
+  if(on)snd.tick();persist();
+}
+$("soundBtn").addEventListener("click",()=>setSound(!S.sound));
+window.addEventListener("pointerdown",()=>{if(S.sound)ensureAudio()},{once:true});
+
+/* ================= SHELF BUILD ================= */
+const row=$("row"),wrap=$("wrap"),inner=$("inner"),tooltip=$("tooltip");
+const slots=new Map();
+DATA.forEach(b=>{
+  const slot=document.createElement("div");
+  slot.className="slot"+(b.sp.tiny?" tiny":"");slot.setAttribute("role","listitem");
+  slot.style.width=b.sp.w+"px";slot.style.height=b.sp.h+"px";slot.dataset.id=b.id;
+  const btn=document.createElement("button");
+  btn.className="book";btn.setAttribute("aria-label",`Pull ${b.t} — ${b.by}`);
+  btn.innerHTML=spineCore(b);
+  btn.addEventListener("click",()=>openBook(S.order.indexOf(b.id)));
+  btn.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")showTip(b,slot)});
+  btn.addEventListener("pointerleave",hideTip);
+  btn.addEventListener("focus",()=>showTip(b,slot));
+  btn.addEventListener("blur",hideTip);
+  slot.appendChild(btn);row.appendChild(slot);slots.set(b.id,slot);
+});
+function applyPulled(){S.pulled.forEach(id=>{const s=slots.get(id);if(s)s.querySelector(".book").classList.add("pulled")})}
+function domOrder(){S.order.forEach(id=>row.appendChild(slots.get(id)))}
+domOrder();applyPulled();
+
+function showTip(b,slot){
+  if(dialogOpen)return;
+  tooltip.innerHTML=`<b>${b.t}</b><i>${b.jp}</i><s>${b.by}${b.pub?" · "+b.pub:""}${b.noIsbn?" · event edition":""}</s>`;
+  const r=slot.getBoundingClientRect();
+  tooltip.style.left=Math.max(140,Math.min(innerWidth-140,r.left+r.width/2))+"px";
+  tooltip.style.top=Math.max(70,r.top-12)+"px";
+  tooltip.classList.add("show");
+}
+function hideTip(){tooltip.classList.remove("show")}
+wrap.addEventListener("scroll",()=>{hideTip();wrap.classList.add("seen")},{passive:true});
+
+/* ================= LAYOUT / FIT ================= */
+let curScale=1,lastW=0,lastH=0,lastKey="";
+function layout(){
+  const n=S.order.length,gap=S.set.gap,user=S.set.scale/100;
+  const natural=DATA.reduce((a,b)=>a+b.sp.w,0)+gap*(n-1);
+  const avail=wrap.clientWidth,rowH=346,boardH=33;
+  let mode=S.set.fit,s;
+  const fitS=Math.min(1.12,avail/natural)*user;
+  if(mode==="auto"){ if(fitS>=.62){mode="fit";s=fitS}else{mode="scroll";s=.85*user} }
+  else if(mode==="fit"){s=Math.max(.34,fitS)}
+  else{s=.95*user}
+  curScale=s;
+  const innerW=Math.round(natural*s),h=Math.round(rowH*s+boardH+(mode==="scroll"?14:0));
+  const key=mode+"|"+innerW+"|"+h+"|"+s.toFixed(4);
+  if(key!==lastKey){
+    lastKey=key;
+    row.style.width=natural+"px";row.style.setProperty("--fit",s);
+    inner.style.width=innerW+"px";
+    wrap.style.height=h+"px";
+    wrap.classList.toggle("scrolling",mode==="scroll");
+  }
+  document.documentElement.style.setProperty("--console",$("consoleBar").offsetHeight+"px");
+  document.documentElement.style.setProperty("--topbar",$("topbar").offsetHeight+"px");
+  lastW=avail;lastH=h;
+}
+new ResizeObserver(()=>layout()).observe(wrap);
+window.addEventListener("resize",()=>{layout();sizeDust()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>layout());
+
+/* ================= SETTINGS ================= */
+function kelvin(k){
+  const t=(k-2700)/3800,a=[255,178,102],b=[212,226,255];
+  return a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+}
+let lampRGB=kelvin(S.set.warm);
+function applySet(){
+  const s=S.set,r=document.documentElement.style;
+  $("ctlWarm").value=s.warm;$("outWarm").textContent=s.warm+"K";
+  $("ctlBright").value=s.bright;$("outBright").textContent=s.bright+"%";
+  $("ctlScale").value=s.scale;$("outScale").textContent=s.scale+"%";
+  $("ctlGap").value=s.gap;$("outGap").textContent=s.gap+"px";
+  $("ctlLean").value=s.lean;$("outLean").textContent=s.lean+"°";
+  $("ctlWood").value=s.wood;$("ctlFit").value=s.fit;$("ctlSort").value=s.sort;
+  $("ctlDust").checked=s.dust;
+  document.body.dataset.wood=s.wood;
+  lampRGB=kelvin(s.warm);
+  r.setProperty("--lamp",`rgb(${lampRGB})`);
+  r.setProperty("--lampA",`rgba(${lampRGB},.22)`);
+  r.setProperty("--lampB",`rgba(${lampRGB},.07)`);
+  r.setProperty("--pool-op",(s.bright/100).toFixed(2));
+  r.setProperty("--booklight",(0.78+s.bright/100*.32).toFixed(3));
+  r.setProperty("--leanAmt",s.lean+"deg");
+  r.setProperty("--gap",s.gap+"px");
+  layout();dustStart();
+}
+function bindRange(id,key,fmt){$(id).addEventListener("input",e=>{S.set[key]=+e.target.value;applySet();persist()})}
+bindRange("ctlWarm","warm");bindRange("ctlBright","bright");bindRange("ctlScale","scale");bindRange("ctlGap","gap");bindRange("ctlLean","lean");
+$("ctlWood").addEventListener("change",e=>{S.set.wood=e.target.value;applySet();snd.tick();persist()});
+$("ctlFit").addEventListener("change",e=>{S.set.fit=e.target.value;applySet();snd.tick();persist()});
+$("ctlDust").addEventListener("change",e=>{S.set.dust=e.target.checked;applySet();snd.tick();persist()});
+$("ctlSort").addEventListener("change",e=>{
+  const v=e.target.value;S.set.sort=v;
+  if(v==="curated")S.order=DATA.map(b=>b.id);
+  else if(v==="title")S.order=[...S.order].sort((a,b)=>BYID[a].t.localeCompare(BYID[b].t));
+  else if(v==="height")S.order=[...S.order].sort((a,b)=>BYID[b].sp.h-BYID[a].sp.h);
+  reorder();snd.riffle();persist();
+});
+
+/* ================= FLIP REORDER ================= */
+function reorder(){
+  const old=new Map();
+  slots.forEach((el,id)=>old.set(id,el.getBoundingClientRect()));
+  domOrder();layout();
+  if(RM)return;
+  slots.forEach((el,id)=>{
+    const o=old.get(id),n=el.getBoundingClientRect();
+    const dx=(o.left-n.left)/curScale,dy=(o.top-n.top)/curScale;
+    if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+    el.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"translate(0,0)"}],
+      {duration:480,easing:"cubic-bezier(.22,.9,.26,1)"});
+  });
+}
+$("btnShuffle").addEventListener("click",()=>{
+  for(let i=S.order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.order[i],S.order[j]]=[S.order[j],S.order[i]]}
+  S.set.sort="shuffled";$("ctlSort").value="shuffled";
+  reorder();snd.riffle();toast("Shelf reshuffled — 乱");persist();
+});
+$("btnReset").addEventListener("click",()=>{
+  S.set={...DEFAULTS};S.order=DATA.map(b=>b.id);
+  $("searchBox").value="";applySearch("");
+  applySet();reorder();snd.back();toast("Shelf reset to defaults — 戻");persist();
+});
+
+/* ================= SEARCH ================= */
+const searchBox=$("searchBox"),searchCount=$("searchCount"),searchWrap=$("searchWrap");
+let firstHit=null;
+function applySearch(q){
+  q=q.trim().toLowerCase();firstHit=null;let n=0;
+  S.order.forEach(id=>{
+    const b=BYID[id],s=slots.get(id);
+    const hit=!q||(b.t+" "+b.jp+" "+b.by+" "+(b.pub||"")).toLowerCase().includes(q);
+    s.classList.toggle("dim",!!q&&!hit);s.classList.toggle("hit",!!q&&hit);
+    if(hit&&q){n++;if(!firstHit)firstHit=id}
+  });
+  searchWrap.classList.toggle("has",!!q);
+  searchCount.textContent=q?(n?`${n} lit`:"no match"):"";
+  searchCount.classList.toggle("none",!!q&&!n);
+  $("hintLit").textContent=q?`· ${n} of ${S.order.length} lit`:"";
+}
+searchBox.addEventListener("input",e=>applySearch(e.target.value));
+searchBox.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&firstHit){openBook(S.order.indexOf(firstHit));searchBox.blur()}
+  if(e.key==="Escape"){searchBox.value="";applySearch("");searchBox.blur()}
+});
+$("searchClear").addEventListener("click",()=>{searchBox.value="";applySearch("");searchBox.focus()});
+
+/* ================= DIALOG ================= */
+const dialog=$("dialog"),tome=$("tome"),card=$("card"),stage=$("stage"),reading=$("reading");
+let dialogOpen=false,curIdx=0,flipBusy=false,opToken=0,lastFocus=null,parRAF=0;
+let rx=0,ry=0,trx=0,try_=0;
+function tomeFaces(b){
+  const d=Math.max(24,Math.min(64,Math.round(b.sp.w*.9)));
+  tome.style.setProperty("--d",d+"px");
+  tome.innerHTML=`<div class="face t-back" style="background:linear-gradient(160deg,${b.cv.c[1]},#0d0a08)"></div>
+    <div class="face t-pages"></div><div class="face t-top"></div>
+    <div class="face t-spine">${spineCore(b)}</div>
+    <div class="face t-front">${coverHTML(b)}</div>`;
+  $("tomeShadow").style.setProperty("--cw",getComputedStyle(tome).getPropertyValue("--cw"));
+}
+function fillDialog(idx){
+  curIdx=idx;const b=BYID[S.order[idx]];
+  tomeFaces(b);card.innerHTML=cardHTML(b,idx);
+  card.style.borderLeftColor=b.sp.acc;
+  if(!S.pulled.includes(b.id)){S.pulled.push(b.id);slots.get(b.id).querySelector(".book").classList.add("pulled");persist()}
+}
+function parallax(){
+  if(!dialogOpen){parRAF=0;return}
+  rx+=(trx-rx)*.12;ry+=(try_-ry)*.12;
+  if(!flipBusy)tome.style.transform=`rotateX(${4+rx}deg) rotateY(${-16+ry}deg)`;
+  parRAF=requestAnimationFrame(parallax);
+}
+stage.addEventListener("pointermove",e=>{
+  if(RM)return;const r=stage.getBoundingClientRect();
+  try_=((e.clientX-r.left)/r.width-.5)*14;trx=-((e.clientY-r.top)/r.height-.5)*9;
+});
+stage.addEventListener("pointerleave",()=>{trx=0;try_=0});
+function openBook(idx){
+  if(idx<0)return;
+  hideTip();opToken++;const tk=opToken;
+  lastFocus=document.activeElement;dialogOpen=true;flipBusy=true;
+  fillDialog(idx);
+  dialog.hidden=false;dialog.removeAttribute("aria-hidden");
+  requestAnimationFrame(()=>{
+    dialog.classList.add("open");
+    const a=tome.animate(
+      [{transform:"rotateY(-88deg) rotateX(6deg) translateY(30px) scale(.92)"},
+       {transform:"rotateX(4deg) rotateY(-16deg)"}],
+      {duration:dur(560),easing:"cubic-bezier(.2,.85,.25,1)",fill:"both"});
+    a.onfinish=()=>{if(tk===opToken){flipBusy=false;a.cancel();tome.style.transform="rotateX(4deg) rotateY(-16deg)"}};
+    if(RM){flipBusy=false}
+  });
+  document.body.style.overflow="hidden";
+  ["topbar","mainEl","consoleBar"].forEach(id=>{const el=$(id);if("inert"in el)el.inert=true});
+  $("btnClose").focus();
+  if(!parRAF)parRAF=requestAnimationFrame(parallax);
+  snd.pull();
+}
+function closeBook(){
+  if(!dialogOpen)return;
+  opToken++;dialogOpen=false;flipBusy=false;
+  const a=tome.animate([{transform:tome.style.transform||"rotateX(4deg) rotateY(-16deg)"},
+    {transform:"rotateY(-88deg) translateY(24px) scale(.94)"}],
+    {duration:dur(240),easing:"ease-in",fill:"both"});
+  dialog.classList.remove("open");
+  setTimeout(()=>{if(!dialogOpen){dialog.hidden=true;a.cancel()}},dur(240)+40);
+  document.body.style.overflow="";
+  ["topbar","mainEl","consoleBar"].forEach(id=>{const el=$(id);if("inert"in el)el.inert=false});
+  if(lastFocus&&lastFocus.focus)lastFocus.focus();
+  snd.back();
+}
+function nav(dir){
+  if(!dialogOpen||flipBusy)return;
+  flipBusy=true;opToken++;const tk=opToken;
+  snd.flip();
+  const out=tome.animate([{transform:tome.style.transform||"rotateX(4deg) rotateY(-16deg)"},
+    {transform:`rotateY(${dir>0?-72:40}deg)`}],{duration:dur(170),easing:"ease-in",fill:"both"});
+  out.onfinish=()=>{
+    if(tk!==opToken)return;
+    fillDialog((curIdx+dir+S.order.length)%S.order.length);
+    const inn=tome.animate([{transform:`rotateY(${dir>0?40:-72}deg)`},
+      {transform:"rotateX(4deg) rotateY(-16deg)"}],{duration:dur(260),easing:"cubic-bezier(.2,.85,.25,1)",fill:"both"});
+    inn.onfinish=()=>{if(tk===opToken){flipBusy=false;inn.cancel();tome.style.transform="rotateX(4deg) rotateY(-16deg)"}};
+    if(RM){flipBusy=false}
+  };
+  if(RM){fillDialog((curIdx+dir+S.order.length)%S.order.length);flipBusy=false}
+}
+card.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]");if(!el)return;
+  const act=el.dataset.act;
+  if(act==="prev")nav(-1);else if(act==="next")nav(1);
+  else if(act==="return")closeBook();
+  else if(act==="copy"){
+    const b=BYID[S.order[curIdx]];
+    const done=()=>toast("ISBN copied — "+b.isbn,"ok");
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(b.isbn).then(done).catch(()=>fallbackCopy(b.isbn,done));
+    else fallbackCopy(b.isbn,done);
+    snd.tick();
+  }
+});
+function fallbackCopy(txt,done){
+  try{const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();done()}
+  catch(e){toast("Copy failed — select manually","bad")}
+}
+$("btnClose").addEventListener("click",closeBook);
+$("scrim").addEventListener("click",closeBook);
+window.addEventListener("keydown",e=>{
+  if(dialogOpen){
+    if(e.key==="Escape"){e.preventDefault();closeBook()}
+    else if(e.key==="ArrowRight"){e.preventDefault();nav(1)}
+    else if(e.key==="ArrowLeft"){e.preventDefault();nav(-1)}
+    else if(e.key==="Tab"){
+      const f=[...dialog.querySelectorAll("button,a[href]")].filter(el=>el.offsetParent!==null||el===document.activeElement);
+      if(!f.length)return;
+      const i=f.indexOf(document.activeElement);
+      if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}
+      else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}
+    }
+  }else if(e.key==="/"&&document.activeElement!==searchBox){e.preventDefault();searchBox.focus()}
+});
+
+/* ================= EXPORT ================= */
+$("btnExport").addEventListener("click",()=>{
+  const esc=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const rows=[["Shelf #","Title","Japanese title","Creator","Publisher","Year","Format","Edition note","ISBN"]];
+  S.order.forEach((id,i)=>{const b=BYID[id];
+    rows.push([i+1,b.t,b.jp,b.by,b.pub||"—",b.yr||"—",b.fmt,b.ed,b.isbn||(b.noIsbn?"No ISBN — event/studio edition":"Not recorded")])});
+  const csv="\uFEFF"+rows.map(r=>r.map(esc).join(",")).join("\r\n");
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download="art-book-shelf-catalog.csv";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  snd.flip();toast(`Catalog exported — ${S.order.length} entries · 書出`,"ok");
+});
+
+/* ================= TOAST ================= */
+let toastT;
+function toast(msg,tone){
+  const t=$("toast");t.textContent=msg;t.className="show"+(tone?" "+tone:"");
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2400);
+}
+
+/* ================= DUST ================= */
+const dustC=$("dust"),dctx=dustC.getContext("2d");
+let motes=[],dustRAF=0;
+function sizeDust(){
+  const dpr=Math.min(1.5,devicePixelRatio||1);
+  dustC.width=innerWidth*dpr;dustC.height=innerHeight*dpr;
+  dctx.setTransform(dpr,0,0,dpr,0,0);
+}
+function seedDust(){
+  motes=[];for(let i=0;i<46;i++)motes.push({
+    x:Math.random(),y:Math.random(),z:.3+Math.random()*.7,
+    vy:.0004+Math.random()*.0009,ph:Math.random()*6.28,sw:.0002+Math.random()*.0005
+  });
+}
+function dustLoop(ts){
+  if(!S.set.dust||RM||document.hidden){dustRAF=0;dctx.clearRect(0,0,innerWidth,innerHeight);return}
+  const w=innerWidth,h=innerHeight,top=h*.14,bot=h*.68;
+  dctx.clearRect(0,0,w,h);
+  const[r,g,b]=lampRGB;
+  motes.forEach(p=>{
+    p.y-=p.vy*(0.5+p.z);p.ph+=.008;
+    if(p.y<0){p.y=1;p.x=Math.random()}
+    const yy=top+p.y*(bot-top);
+    const spread=w*.06+p.y*w*.3;
+    const xx=w/2+(p.x-.5)*2*spread+Math.sin(p.ph)*14*p.z;
+    const a=(.05+.3*p.z)*(0.6+0.4*Math.sin(p.ph*1.7));
+    dctx.beginPath();dctx.arc(xx,yy,.7+p.z*1.6,0,6.28);
+    dctx.fillStyle=`rgba(${r},${g},${b},${a.toFixed(3)})`;dctx.fill();
+  });
+  dustRAF=requestAnimationFrame(dustLoop);
+}
+function dustStart(){
+  if(S.set.dust&&!RM&&!document.hidden){if(!dustRAF)dustRAF=requestAnimationFrame(dustLoop)}
+  else if(!S.set.dust){dctx.clearRect(0,0,innerWidth,innerHeight)}
+}
+document.addEventListener("visibilitychange",dustStart);
+sizeDust();seedDust();
+
+/* ================= INIT ================= */
+setSound(S.sound);
+applySet();
+layout();
+requestAnimationFrame(()=>{
+  $("lamp").classList.add("flicker");
+  $("hint").classList.add("in");
+  $("consoleBar").classList.add("in");
+  const ordered=[...row.children];
+  ordered.forEach((slot,i)=>{
+    if(RM){slot.classList.add("in");return}
+    setTimeout(()=>slot.classList.add("in"),120+i*18);
+  });
+});
+</script>
+</body>
+</html>
