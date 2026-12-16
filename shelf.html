@@ -221,7 +221,7 @@ function mk(b,i){
 }
 B.forEach(mk);
 function coverOf(i){const b=B[i],a=ART[i+1]||{},emb=(EMB[i+1]||{}).cover;
-  const u=(a.cover&&a.cover!==emb?src(a.cover):"")||emb||b[8]||CCACHE[digits(b[7])]||"";return TRIM[u]||u}
+  const u=(a.cover&&a.cover!==emb?src(a.cover):"")||b[8]||CCACHE[digits(b[7])]||emb||"";return TRIM[u]||u}
 function layout(){
   if(!els.length)return;
   const w=els.map((e,i)=>{const hp=e.offsetHeight||220,h=hash(B[i][1]);
@@ -251,9 +251,13 @@ function chain(isbn){
 }
 const LBL=u=>u.startsWith("data:")?"photo crop":/openbd/.test(u)?"openBD":/ndl\.go/.test(u)?"NDL":/hanmoto/.test(u)?"hanmoto":/openlibrary/.test(u)?"Open Library":/amazon/.test(u)?"Amazon":/googleapis|books\.google/.test(u)?"Google Books":/^blob:/.test(u)?"your photo":(()=>{try{return new URL(u).hostname}catch(e){return "link"}})();
 function probe(u){return new Promise(res=>{
-  let done=false;const finish=v=>{if(done)return;done=true;clearTimeout(timer);res(v)};const timer=setTimeout(()=>finish(null),6500);
-  const t=cors=>{if(done)return;const im=new Image();if(cors)im.crossOrigin="anonymous";
+  let done=false,plainStarted=false,plainFailed=false,corsFailed=false;
+  const finish=v=>{if(done)return;done=true;clearTimeout(timer);clearTimeout(fallback);res(v)};
+  const timer=setTimeout(()=>finish(null),25000),fallback=setTimeout(()=>t(false),1200);
+  const fail=cors=>{if(cors){corsFailed=true;t(false)}else plainFailed=true;if(corsFailed&&plainFailed)finish(null)};
+  const t=cors=>{if(done||(!cors&&plainStarted))return;if(!cors)plainStarted=true;const im=new Image();if(cors)im.crossOrigin="anonymous";
     im.onload=()=>{
+      if(done)return;
       if(im.naturalWidth<40||im.naturalHeight<40)return finish(null);
       if(cors){try{const c=document.createElement("canvas");c.width=c.height=24;const x=c.getContext("2d");x.drawImage(im,0,0,24,24);
         const d=x.getImageData(0,0,24,24).data,n=d.length/4;let m=0,v=0;
@@ -274,7 +278,7 @@ function probe(u){return new Promise(res=>{
           out=c2.toDataURL("image/jpeg",.88);ar=sw/sh;TRIM[u]=out}
       }catch(e){}}
       finish({u:out,orig:u,ar,label:LBL(u)})};
-    im.onerror=()=>cors?t(false):finish(null);im.src=u};
+    im.onerror=()=>fail(cors);im.src=u};
   t(true)})}
 let COV=[],CI=0;
 function showCover(i,rebuild=true){
@@ -284,15 +288,25 @@ function showCover(i,rebuild=true){
 }
 async function tryImgs(urls,sel=selection){
   const my=++tok;COV=[];CI=0;
-  const list=[...new Set(urls.filter(Boolean))];let shown=false;
-  // Use local artwork first; network results must not block the preview.
-  const local=list.filter(u=>/^(data:|blob:)/.test(u)),remote=list.filter(u=>!local.includes(u));
-  const accept=r=>{if(!r||my!==tok||sel!==selection)return;COV.push(r);if(!shown){shown=true;showCover(0)}else if(r.orig===list[0]&&CI===0&&COV[0].u!==list[0])showCover(COV.length-1);else showCover(CI,false)};
-  for(const u of local){const r=await imgSize(u);if(my!==tok||sel!==selection)return false;if(r)accept({u,ar:r.naturalWidth/r.naturalHeight,label:LBL(u)})}
-  await Promise.all(remote.map(async u=>accept(await probe(u))));
-  return my===tok&&sel===selection&&shown;
+  const list=[...new Set(urls.filter(Boolean))];let chosenByUser=false;
+  const current=()=>my===tok&&sel===selection;
+  if(list.length)$("csrc").textContent="Looking for cover images...";
+  const accept=r=>{
+    if(!r||!current())return;
+    const old=COV[CI];COV.push(r);COV.sort((a,b)=>list.indexOf(a.orig)-list.indexOf(b.orig));
+    const next=chosenByUser&&old?COV.indexOf(old):0;
+    showCover(next,COV[next]!==old);
+    const nb=$("cnext");if(nb)nb.onclick=()=>{chosenByUser=true;showCover((CI+1)%COV.length);const btn=$("cnext");if(btn)btn.onclick=nb.onclick};
+  };
+  await Promise.all(list.map(async u=>{
+    if(/^(data:|blob:)/.test(u)){
+      const r=await imgSize(u);if(r)accept({u,orig:u,ar:r.naturalWidth/r.naturalHeight,label:LBL(u)});
+    }else accept(await probe(u));
+  }));
+  if(current()&&!COV.length)$("csrc").textContent="No cover image found";
+  return current()&&COV.length>0;
 }
-const J=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(7000)});if(!r.ok)throw Error(r.status);return r.json()};
+const J=async u=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),18000);try{const r=await fetch(u,{signal:ac.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
 async function lookup(b){
   const key="lk3:"+b[1];
   try{const c=localStorage.getItem(key);if(c)return JSON.parse(c)}catch(e){}
@@ -404,9 +418,13 @@ async function show(i,s=0){
   if(s>0){const va=ART[n+"."+s]||{};$("isbn").textContent=b[1]+" — "+V[n][s-1];if(!await tryImgs([src(va.cover)],sel)&&sel===selection)$("isbn").textContent+=" · no cover yet";return}
   const emb=(EMB[n]||{}).cover,mine=a.cover&&a.cover!==emb?src(a.cover):"";
   const lib=LIB(n),scan=lib&&Array.isArray(lib.pages)?lib.pages[0]:"";
-  if(await tryImgs([mine,emb,b[8],CCACHE[digits(b[7])],scan,...chain(b[7])],sel))return;
+  if(await tryImgs([mine,b[8],CCACHE[digits(b[7])],...chain(b[7]),emb,scan],sel))return;
   if(sel!==selection)return;
-  if(b[7])return void($("isbn").textContent="ISBN "+b[7]+" · no cover found");
+  if(b[7]){
+    const info=await lookupIsbn(digits(b[7]));if(sel!==selection)return;
+    if(info.cover&&await tryImgs([info.cover],sel))return;
+    if(sel===selection)$("isbn").textContent="ISBN "+b[7]+" · no cover found";return;
+  }
   try{
     const r=await lookup(b);if(sel!==selection)return;
     $("isbn").innerHTML=r.isbn?"ISBN "+r.isbn+'<span class="tag">auto-matched</span>':"No ISBN on record";
@@ -444,7 +462,8 @@ async function preloadCovers(){
   const q=B.map((b,i)=>i).filter(i=>digits(B[i][7]).length===13&&!B[i][8]&&!((ART[i+1]||{}).spine));
   let k=0;
   const worker=async()=>{while(k<q.length){const i=q[k++],isb=digits(B[i][7]);
-    for(const u of [CCACHE[isb],...chain(isb)].filter(Boolean)){const r=await probe(u);if(r){CCACHE[isb]=r.orig;try{localStorage.setItem("cov1",JSON.stringify(CCACHE))}catch(e){}paintSpine(i);break}}}};
+    const urls=[...new Set([CCACHE[isb],...chain(isb)].filter(Boolean))];
+    await new Promise(resolve=>{let pending=urls.length,found=false;if(!pending)resolve();for(const u of urls)probe(u).then(r=>{if(r&&!found){found=true;CCACHE[isb]=r.orig;try{localStorage.setItem("cov1",JSON.stringify(CCACHE))}catch(e){}paintSpine(i);resolve()}if(!--pending)resolve()})})}};
   await Promise.all([worker(),worker(),worker()]);
 }
 async function pagesFor(i){
