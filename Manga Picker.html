@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Manga Picker</title>
+<meta name="claude:search" content="A small tool that takes an AniList username, finds the last manga that person read, and picks three titles from their planning list: one very similar, one middle ground and one opposite. Looks like a simple dark or light card layout. Also known as an AniList manga recommender.">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--text:#1d1d1f;--muted:#6b6b72;--accent:#4f46e5;--border:#e4e2dc;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121214;--card:#1c1c20;--text:#f2f2f4;--muted:#9a9aa3;--accent:#8b85ff;--border:#2d2d34;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121214;--card:#1c1c20;--text:#f2f2f4;--muted:#9a9aa3;--accent:#8b85ff;--border:#2d2d34;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+form{display:flex;gap:8px;margin-bottom:20px}
+input{flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit}
+button{padding:12px 18px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+.msg{padding:12px;border-radius:10px;background:var(--card);border:1px solid var(--border);color:var(--muted)}
+.msg.err{color:#d33;border-color:#d33}
+.last{display:flex;gap:12px;align-items:center;margin:0 0 20px;color:var(--muted)}
+.last img{width:44px;height:64px;object-fit:cover;border-radius:6px}
+.last b{color:var(--text)}
+.card{display:flex;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:12px}
+.card img{width:90px;height:130px;object-fit:cover;border-radius:8px;flex:none;background:var(--border)}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
+.card h2{font-size:1.05rem;margin:0 0 4px}
+.card h2 a{color:inherit;text-decoration:none}
+.meta{font-size:.85rem;color:var(--muted);margin:0 0 6px}
+.why{font-size:.85rem;margin:0}
+.sw{display:flex;align-items:center;gap:10px;margin:0 0 20px;font-size:.9rem;color:var(--muted);cursor:pointer}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.track{position:relative;width:42px;height:24px;flex:none;border-radius:12px;background:var(--border);transition:background .15s}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked+.track{background:var(--accent)}
+.sw input:checked+.track::after{transform:translateX(18px)}
+.sw input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Manga Picker</h1>
+  <p class="sub">Three picks from your AniList planning list, based on what you read last.</p>
+  <form id="f">
+    <input id="u" placeholder="AniList username" autocomplete="off" autocapitalize="off" required>
+    <button id="go">Go</button>
+  </form>
+  <label class="sw"><input type="checkbox" id="done" role="switch"><span class="track"></span>Only completed series (no ongoing releases)</label>
+  <div id="out"></div>
+</main>
+<script>
+const QUERY = `
+query ($u: String) {
+  last: Page(perPage: 1) {
+    mediaList(userName: $u, type: MANGA, status: COMPLETED, sort: FINISHED_ON_DESC) { media { ...M } }
+  }
+  planned: Page(perPage: 50) {
+    mediaList(userName: $u, type: MANGA, status: PLANNING, sort: UPDATED_TIME_DESC) { media { ...M } }
+  }
+}
+fragment M on Media {
+  id siteUrl format status genres averageScore
+  title { romaji english }
+  coverImage { large }
+  tags { name rank }
+}`;
+
+const $ = id => document.getElementById(id);
+const out = $("out");
+let lastCall = 0;
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v);
+  }
+  kids.flat().forEach(k => e.append(k));
+  return e;
+}
+const say = (text, err) => { out.replaceChildren(el("div", { class: "msg" + (err ? " err" : ""), text })); };
+const title = m => m.title.english || m.title.romaji;
+
+// Weighted vector: genres count 1, tags count by rank (0..1)
+function vec(m) {
+  const v = new Map();
+  m.genres.forEach(g => v.set("g:" + g, 1));
+  m.tags.forEach(t => v.set("t:" + t.name, t.rank / 100));
+  return v;
+}
+function cosine(a, b) {
+  let dot = 0, na = 0, nb = 0;
+  for (const [k, x] of a) { na += x * x; if (b.has(k)) dot += x * b.get(k); }
+  for (const x of b.values()) nb += x * x;
+  return na && nb ? dot / Math.sqrt(na * nb) : 0;
+}
+function shared(a, b) {
+  return [...a.keys()].filter(k => b.has(k)).sort((x, y) => b.get(y) - b.get(x)).map(k => k.slice(2)).slice(0, 3);
+}
+
+function pick(last, planned) {
+  const lv = vec(last);
+  const scored = planned.filter(m => m.id !== last.id)
+    .map(m => ({ m, s: cosine(lv, vec(m)), common: shared(lv, vec(m)) }))
+    .sort((a, b) => b.s - a.s);
+  if (!scored.length) return [];
+  const close = scored[0];
+  const opp = scored.length > 1 ? scored[scored.length - 1] : null;
+  const rest = scored.filter(x => x !== close && x !== opp);
+  let mid = null;
+  if (rest.length) {
+    const target = (close.s + (opp ? opp.s : 0)) / 2;
+    mid = rest.reduce((b, x) => Math.abs(x.s - target) < Math.abs(b.s - target) ? x : b);
+  }
+  return [["Closest match", close], ["Middle ground", mid], ["Opposite", opp]].filter(x => x[1]);
+}
+
+function render(last, picks) {
+  const kids = [
+    el("div", { class: "last" },
+      el("img", { src: last.coverImage.large, alt: "" }),
+      el("div", {}, "Last finished: ", el("b", { text: title(last) }))
+    )
+  ];
+  picks.forEach(([label, p]) => {
+    const m = p.m;
+    const why = label === "Opposite" ? "Least overlap with your last finished manga."
+      : p.common.length ? "Shares: " + p.common.join(", ") + "." : "Some overlap in themes.";
+    kids.push(el("div", { class: "card" },
+      el("img", { src: m.coverImage.large, alt: "", loading: "lazy" }),
+      el("div", {},
+        el("div", { class: "tag", text: label }),
+        el("h2", {}, el("a", { href: m.siteUrl, target: "_blank", rel: "noopener noreferrer", text: title(m) })),
+        el("p", { class: "meta", text: [m.format, m.averageScore ? m.averageScore + "/100" : null, m.genres.slice(0, 3).join(", ")].filter(Boolean).join(" · ") }),
+        el("p", { class: "why", text: why })
+      )
+    ));
+  });
+  out.replaceChildren(...kids);
+}
+
+let data = null;
+function show() {
+  if (!data) return;
+  const pool = $("done").checked ? data.planned.filter(m => m.status === "FINISHED") : data.planned;
+  if (!pool.length) return say("None of your planned manga have finished publishing. Turn off the switch to see all of them.", true);
+  const picks = pick(data.last, pool);
+  if (!picks.length) return say("Nothing left to recommend from your planning list.", true);
+  render(data.last, picks);
+}
+$("done").addEventListener("change", show);
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("u").value.trim();
+  if (!name) return;
+  if (Date.now() - lastCall < 2000) return say("Give it a second before trying again.");
+  lastCall = Date.now();
+  $("go").disabled = true;
+  say("Loading…");
+  try {
+    const res = await fetch("https://graphql.anilist.co", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ query: QUERY, variables: { u: name } })
+    });
+    if (res.status === 429) {
+      const wait = res.headers.get("Retry-After") || "60";
+      return say("AniList rate limit hit. Try again in " + wait + " seconds.", true);
+    }
+    const json = await res.json();
+    if (json.errors) {
+      const status = json.errors[0].status;
+      if (status === 404) return say("User not found, or their manga list is private.", true);
+      return say("AniList error: " + json.errors[0].message, true);
+    }
+    const last = json.data.last.mediaList[0]?.media;
+    const planned = json.data.planned.mediaList.map(x => x.media);
+    if (!last) return say("No completed manga found for this user.", true);
+    if (!planned.length) return say("Nothing in the planning list to recommend from.", true);
+    data = { last, planned };
+    show();
+  } catch (err) {
+    say("Couldn’t reach AniList. Check your connection and try again.", true);
+  } finally {
+    $("go").disabled = false;
+  }
+});
+</script>
+</body>
+</html>
